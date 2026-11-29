@@ -49,10 +49,12 @@ export interface SolverStats {
 /**
  * - `optimal`: the search finished; results are the exact top-K under the documented ranking.
  * - `best-found`: a budget or cancellation stopped the search; results are valid but not proven best.
+ * - `stopped`: a budget or cancellation stopped the search before any valid schedule was found;
+ *   feasibility is unknown.
  * - `infeasible`: the search finished and no valid schedule exists.
  * - `empty`: no courses were requested.
  */
-export type SolveStatus = 'optimal' | 'best-found' | 'infeasible' | 'empty';
+export type SolveStatus = 'optimal' | 'best-found' | 'stopped' | 'infeasible' | 'empty';
 
 export interface SolveResult {
   readonly status: SolveStatus;
@@ -81,7 +83,7 @@ export interface CourseDiagnostics {
   readonly totalSections: number;
   /** For every rejected section, the first reason it failed (in the documented check order). */
   readonly rejectedSections: Readonly<Partial<Record<SectionRejectionReason, number>>>;
-  /** Options eliminated because two of their own sections conflict. */
+  /** Sections or section combinations of this course eliminated because their own meetings overlap. */
   readonly internalConflictOptions: number;
   /** Options eliminated because they omit a locked section. */
   readonly lockMismatchOptions: number;
@@ -94,8 +96,21 @@ export interface Diagnostics {
   readonly courses: readonly CourseDiagnostics[];
   /** Pairs of courses for which every remaining option pair conflicts. */
   readonly incompatiblePairs: readonly (readonly [string, string])[];
-  /** Locked sections that are also excluded, or two locks in the same component. */
-  readonly lockConflicts: readonly string[];
-  /** Too many options for a course to search safely. */
+  /** Locks that can never be satisfied together with the other hard constraints. */
+  readonly lockConflicts: readonly LockConflict[];
+  /** Courses whose every remaining option includes a waitlisted section (relevant to H15). */
+  readonly waitlistedOnlyCourses: readonly string[];
+  /** Courses with too many section combinations to search safely. */
   readonly optionLimitExceeded: readonly string[];
+}
+
+export interface LockConflict {
+  readonly sectionId: string;
+  readonly courseCode: string;
+  /**
+   * - `sameComponent`: another locked section is an alternative in the same component.
+   * - `differentGroups`: locked sections belong to different section groups of the course.
+   * - a SectionRejectionReason: the locked section itself fails that hard constraint.
+   */
+  readonly reason: 'sameComponent' | 'differentGroups' | SectionRejectionReason;
 }

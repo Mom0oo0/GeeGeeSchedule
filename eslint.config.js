@@ -27,6 +27,9 @@ export default tseslint.config(
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       '@typescript-eslint/consistent-type-imports': 'error',
+      // noUncheckedIndexedAccess is on, so loop-bounded indexing in hot algorithmic code uses `!`.
+      // Runtime checks there would cost performance and add unreachable branches.
+      '@typescript-eslint/no-non-null-assertion': 'off',
       'no-restricted-syntax': [
         'error',
         {
@@ -71,9 +74,6 @@ export default tseslint.config(
   {
     files: ['tests/**/*.{ts,tsx}', '**/*.test.{ts,tsx}', 'scripts/**/*.ts', '*.config.ts'],
     languageOptions: { globals: { ...globals.node } },
-    rules: {
-      '@typescript-eslint/no-non-null-assertion': 'off',
-    },
   },
   {
     files: ['**/*.js'],

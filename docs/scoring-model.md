@@ -49,21 +49,21 @@ A **campus meeting** is a timed meeting of a section whose delivery is `in-perso
 
 Each metric has an ID, a raw-value definition, a normalization, and a monotonicity property. Monotonicity is used by the solver's branch-and-bound.
 
-| ID | Raw value `x` (per week, then combined per §3) | Penalty | `k` | Active when | Monotone? |
-| --- | --- | --- | --- | --- | --- |
-| `gaps` | Sum over days of idle minutes between consecutive meetings: `Σ max(0, next.start − prevEnd)`, where `prevEnd` is the running maximum end time on that day. | `sat(x, 180)` | 180 | always | **No** |
-| `maxGap` | Longest single idle period between consecutive meetings on any day, defined as for `gaps`. Combined with `max` over weeks. | `sat(x, 90)` | 90 | always | **No** |
-| `campusDays` | Number of distinct days with at least one campus meeting. | `sat(x, 3)` | 3 | always | Yes |
-| `campusTime` | Sum over days of `(last campus meeting end − first campus meeting start)`. | `sat(x, 900)` | 900 | always | Yes |
-| `earlyStart` | Sum over days with any timed meeting of `max(0, preferredStart − earliest meeting start)`. | `sat(x, 120)` | 120 | `preferredStart != null` | Yes |
-| `lateEnd` | Sum over days with any timed meeting of `max(0, latest meeting end − preferredEnd)`. | `sat(x, 120)` | 120 | `preferredEnd != null` | Yes |
-| `daysOff` | Number of days in `preferredDaysOff` that have any timed meeting. | `sat(x, 1)` | 1 | `preferredDaysOff` non-empty | Yes |
-| `lunch` | Number of days with any timed meeting for which no free interval of at least `lunchMinutes` (default 45) lies entirely inside the lunch window `[lunchStart, lunchEnd]` (default 11:00–14:00). Free means not covered by any timed meeting. | `sat(x, 1)` | 1 | `lunch` enabled | Yes (see note) |
-| `balance` | Population standard deviation of total class minutes on each day Monday–Friday (5 values; weekend meetings are ignored for this metric). | `sat(x, 60)` | 60 | always | **No** |
-| `rating` | See §4.1. Already on `[0, 1]`. | `x` | — | always | Additive bound |
-| `instructors` | `missedPreferred + avoidedSections`, see §4.2. Not week-based. | `sat(x, 1)` | 1 | preferred or avoided list non-empty | Yes (additive) |
-| `availability` | Sum over chosen sections of the section's availability cost (§4.3). Not week-based. | `sat(x, 1)` | 1 | always | Yes (additive) |
-| `delivery` | Sum over chosen sections: 0 if delivery equals `preferredDelivery`, 0.5 if either one is `hybrid`, otherwise 1. Not week-based. | `sat(x, 2)` | 2 | `preferredDelivery != null` | Yes (additive) |
+| ID             | Raw value `x` (per week, then combined per §3)                                                                                                                                                                                              | Penalty       | `k` | Active when                         | Monotone?      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | --- | ----------------------------------- | -------------- |
+| `gaps`         | Sum over days of idle minutes between consecutive meetings: `Σ max(0, next.start − prevEnd)`, where `prevEnd` is the running maximum end time on that day.                                                                                  | `sat(x, 180)` | 180 | always                              | **No**         |
+| `maxGap`       | Longest single idle period between consecutive meetings on any day, defined as for `gaps`. Combined with `max` over weeks.                                                                                                                  | `sat(x, 90)`  | 90  | always                              | **No**         |
+| `campusDays`   | Number of distinct days with at least one campus meeting.                                                                                                                                                                                   | `sat(x, 3)`   | 3   | always                              | Yes            |
+| `campusTime`   | Sum over days of `(last campus meeting end − first campus meeting start)`.                                                                                                                                                                  | `sat(x, 900)` | 900 | always                              | Yes            |
+| `earlyStart`   | Sum over days with any timed meeting of `max(0, preferredStart − earliest meeting start)`.                                                                                                                                                  | `sat(x, 120)` | 120 | `preferredStart != null`            | Yes            |
+| `lateEnd`      | Sum over days with any timed meeting of `max(0, latest meeting end − preferredEnd)`.                                                                                                                                                        | `sat(x, 120)` | 120 | `preferredEnd != null`              | Yes            |
+| `daysOff`      | Number of days in `preferredDaysOff` that have any timed meeting.                                                                                                                                                                           | `sat(x, 1)`   | 1   | `preferredDaysOff` non-empty        | Yes            |
+| `lunch`        | Number of days with any timed meeting for which no free interval of at least `lunchMinutes` (default 45) lies entirely inside the lunch window `[lunchStart, lunchEnd]` (default 11:00–14:00). Free means not covered by any timed meeting. | `sat(x, 1)`   | 1   | `lunch` enabled                     | Yes (see note) |
+| `balance`      | Population standard deviation of total class minutes on each day Monday–Friday (5 values; weekend meetings are ignored for this metric).                                                                                                    | `sat(x, 60)`  | 60  | always                              | **No**         |
+| `rating`       | See §4.1. Already on `[0, 1]`.                                                                                                                                                                                                              | `x`           | —   | always                              | Additive bound |
+| `instructors`  | `missedPreferred + avoidedSections`, see §4.2. Not week-based.                                                                                                                                                                              | `sat(x, 1)`   | 1   | preferred or avoided list non-empty | Yes (additive) |
+| `availability` | Sum over chosen sections of the section's availability cost (§4.3). Not week-based.                                                                                                                                                         | `sat(x, 1)`   | 1   | always                              | Yes (additive) |
+| `delivery`     | Sum over chosen sections: 0 if delivery equals `preferredDelivery`, 0.5 if either one is `hybrid`, otherwise 1. Not week-based.                                                                                                             | `sat(x, 2)`   | 2   | `preferredDelivery != null`         | Yes (additive) |
 
 **Lunch monotonicity note.** Adding a meeting can only shrink free time. A day that already lacks a lunch slot can never regain one, and a day without meetings contributes 0. So the count of violating days in a partial schedule is a valid lower bound on the final count.
 
@@ -96,32 +96,32 @@ Excluding an instructor is a hard constraint (H6), not a preference.
 
 ### 4.3 Availability cost per section
 
-| status | cost |
-| --- | --- |
-| open | 0 |
-| unknown | 0.25 |
+| status   | cost                                                                                                                   |
+| -------- | ---------------------------------------------------------------------------------------------------------------------- |
+| open     | 0                                                                                                                      |
+| unknown  | 0.25                                                                                                                   |
 | waitlist | `0.5 + 0.5 · min(1, waitlistSize / waitlistCapacity)` when both are known and `waitlistCapacity > 0`; otherwise `0.75` |
-| closed | 1 (only reachable in planning mode) |
+| closed   | 1 (only reachable in planning mode)                                                                                    |
 
 ## 5. Default weights and presets
 
 Weights are integers 0–10. A weight of 0 turns the metric off. Inactive metrics (column "Active when") are excluded from both the numerator and the denominator, so turning on a weight for a metric with no target does not inflate scores.
 
-| Metric | Balanced (default) | Compact | Fewer days | Late mornings | Best professors | Open seats |
-| --- | --- | --- | --- | --- | --- | --- |
-| gaps | 6 | 10 | 4 | 4 | 3 | 3 |
-| maxGap | 2 | 6 | 1 | 1 | 1 | 1 |
-| campusDays | 5 | 4 | 10 | 3 | 2 | 2 |
-| campusTime | 2 | 8 | 3 | 2 | 1 | 1 |
-| earlyStart | 4 | 2 | 2 | 10 | 2 | 2 |
-| lateEnd | 3 | 2 | 2 | 2 | 2 | 2 |
-| daysOff | 6 | 4 | 8 | 4 | 4 | 4 |
-| lunch | 3 | 1 | 1 | 3 | 2 | 2 |
-| balance | 0 | 0 | 0 | 0 | 0 | 0 |
-| rating | 4 | 2 | 2 | 2 | 10 | 2 |
-| instructors | 6 | 4 | 4 | 4 | 8 | 4 |
-| availability | 5 | 3 | 3 | 3 | 3 | 10 |
-| delivery | 4 | 4 | 4 | 4 | 4 | 4 |
+| Metric       | Balanced (default) | Compact | Fewer days | Late mornings | Best professors | Open seats |
+| ------------ | ------------------ | ------- | ---------- | ------------- | --------------- | ---------- |
+| gaps         | 6                  | 10      | 4          | 4             | 3               | 3          |
+| maxGap       | 2                  | 6       | 1          | 1             | 1               | 1          |
+| campusDays   | 5                  | 4       | 10         | 3             | 2               | 2          |
+| campusTime   | 2                  | 8       | 3          | 2             | 1               | 1          |
+| earlyStart   | 4                  | 2       | 2          | 10            | 2               | 2          |
+| lateEnd      | 3                  | 2       | 2          | 2             | 2               | 2          |
+| daysOff      | 6                  | 4       | 8          | 4             | 4               | 4          |
+| lunch        | 3                  | 1       | 1          | 3             | 2               | 2          |
+| balance      | 0                  | 0       | 0          | 0             | 0               | 0          |
+| rating       | 4                  | 2       | 2          | 2             | 10              | 2          |
+| instructors  | 6                  | 4       | 4          | 4             | 8               | 4          |
+| availability | 5                  | 3       | 3          | 3             | 3               | 10         |
+| delivery     | 4                  | 4       | 4          | 4             | 4               | 4          |
 
 Default targets: `preferredStart` 9:00, `preferredEnd` 18:00, lunch enabled with 45 minutes in 11:00–14:00, `preferredDaysOff` empty, `preferredDelivery` null.
 

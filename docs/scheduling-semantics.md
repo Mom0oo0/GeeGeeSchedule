@@ -11,12 +11,12 @@ Scoring (how valid schedules are ranked) is defined separately in [scoring-model
 
 ## 1. Time representation
 
-| Concept | Representation |
-| --- | --- |
-| Time of day | Integer minutes after local midnight, `0 ≤ t ≤ 1440`. 8:30 is `510`. |
-| Day of week | Integer `0..6`, Monday = `0`, Sunday = `6`. |
+| Concept       | Representation                                                                                                       |
+| ------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Time of day   | Integer minutes after local midnight, `0 ≤ t ≤ 1440`. 8:30 is `510`.                                                 |
+| Day of week   | Integer `0..6`, Monday = `0`, Sunday = `6`.                                                                          |
 | Calendar date | ISO `YYYY-MM-DD` string, interpreted in `America/Toronto`. Lexicographic comparison equals chronological comparison. |
-| Interval | Half-open `[start, end)`, with `start < end`. A class ending at 10:00 and one starting at 10:00 do **not** overlap. |
+| Interval      | Half-open `[start, end)`, with `start < end`. A class ending at 10:00 and one starting at 10:00 do **not** overlap.  |
 
 All course times are local to `America/Toronto`. The engine never converts time zones. That only happens at export.
 
@@ -77,24 +77,24 @@ Odd and even weeks are counted from the term's first week (week 1 is odd). All s
 
 A schedule is **valid** if and only if every rule below holds. Rules H1–H3 are structural. H4–H16 are user-configurable through `HardConstraints`.
 
-| # | Rule |
-| --- | --- |
-| H1 | Every requested course has exactly one option (§2.1). |
-| H2 | No two timed meetings in the schedule conflict (§3). This includes two meetings of the same section and meetings within one course's option. |
-| H3 | No chosen section is `cancelled` (§5). This applies in every mode. |
-| H4 | `lockedSectionIds`: for each locked section `s` that belongs to a requested course, the schedule contains `s`. Locked IDs that belong to no requested course are ignored. |
-| H5 | `excludedSectionIds`: no chosen section is excluded. If a section is both locked and excluded, the schedule is infeasible. |
-| H6 | `excludedInstructorIds`: no chosen section lists an excluded instructor in `instructorIds`. |
-| H7 | `blockedTimes`: no timed meeting overlaps a blocked interval `{day, start, end}`. Overlap means same day and `start < b.end && b.start < end`, regardless of week pattern or dates, because blocked times are weekly. |
-| H8 | `requiredDaysOff`: no timed meeting falls on any listed day. This applies to every delivery mode. |
-| H9 | `earliestStart` (nullable): every timed meeting has `start >= earliestStart`. |
-| H10 | `latestEnd` (nullable): every timed meeting has `end <= latestEnd`. |
-| H11 | `languages` (nullable means any): every chosen section's language is listed. A `bilingual` section satisfies any non-empty list. |
-| H12 | `deliveryModes` (nullable means any): every chosen section's delivery mode is listed. |
-| H13 | `availabilityMode`: every chosen section is admissible under the mode (§5.1). |
+| #   | Rule                                                                                                                                                                                                                       |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| H1  | Every requested course has exactly one option (§2.1).                                                                                                                                                                      |
+| H2  | No two timed meetings in the schedule conflict (§3). This includes two meetings of the same section and meetings within one course's option.                                                                               |
+| H3  | No chosen section is `cancelled` (§5). This applies in every mode.                                                                                                                                                         |
+| H4  | `lockedSectionIds`: for each locked section `s` that belongs to a requested course, the schedule contains `s`. Locked IDs that belong to no requested course are ignored.                                                  |
+| H5  | `excludedSectionIds`: no chosen section is excluded. If a section is both locked and excluded, the schedule is infeasible.                                                                                                 |
+| H6  | `excludedInstructorIds`: no chosen section lists an excluded instructor in `instructorIds`.                                                                                                                                |
+| H7  | `blockedTimes`: no timed meeting overlaps a blocked interval `{day, start, end}`. Overlap means same day and `start < b.end && b.start < end`, regardless of week pattern or dates, because blocked times are weekly.      |
+| H8  | `requiredDaysOff`: no timed meeting falls on any listed day. This applies to every delivery mode.                                                                                                                          |
+| H9  | `earliestStart` (nullable): every timed meeting has `start >= earliestStart`.                                                                                                                                              |
+| H10 | `latestEnd` (nullable): every timed meeting has `end <= latestEnd`.                                                                                                                                                        |
+| H11 | `languages` (nullable means any): every chosen section's language is listed. A `bilingual` section satisfies any non-empty list.                                                                                           |
+| H12 | `deliveryModes` (nullable means any): every chosen section's delivery mode is listed.                                                                                                                                      |
+| H13 | `availabilityMode`: every chosen section is admissible under the mode (§5.1).                                                                                                                                              |
 | H14 | `maxWaitlistSize` (nullable): every chosen section with status `waitlist` has a known `waitlistSize` with `waitlistSize <= maxWaitlistSize`. A waitlisted section with an unknown size is rejected when this limit is set. |
-| H15 | `maxWaitlistedCourses` (nullable): the number of requested courses whose option contains at least one `waitlist` section is `<= maxWaitlistedCourses`. |
-| H16 | `allowTba`: when `false`, no chosen section has a `tba` meeting. |
+| H15 | `maxWaitlistedCourses` (nullable): the number of requested courses whose option contains at least one `waitlist` section is `<= maxWaitlistedCourses`.                                                                     |
+| H16 | `allowTba`: when `false`, no chosen section has a `tba` meeting.                                                                                                                                                           |
 
 Empty `languages` or `deliveryModes` arrays are rejected at validation. "Any" is expressed as `null`.
 
@@ -116,13 +116,13 @@ Availability
 
 ### 5.1 Admissibility by mode
 
-| status | `open-only` | `allow-waitlist` | `planning` |
-| --- | --- | --- | --- |
-| open | yes | yes | yes |
-| waitlist | no | yes (subject to H14) | yes (subject to H14) |
-| closed | no | no | yes |
-| unknown | only if `allowUnknownAvailability` | only if `allowUnknownAvailability` | yes |
-| cancelled | no (H3) | no (H3) | no (H3) |
+| status    | `open-only`                        | `allow-waitlist`                   | `planning`           |
+| --------- | ---------------------------------- | ---------------------------------- | -------------------- |
+| open      | yes                                | yes                                | yes                  |
+| waitlist  | no                                 | yes (subject to H14)               | yes (subject to H14) |
+| closed    | no                                 | no                                 | yes                  |
+| unknown   | only if `allowUnknownAvailability` | only if `allowUnknownAvailability` | yes                  |
+| cancelled | no (H3)                            | no (H3)                            | no (H3)              |
 
 ## 6. Problem and result
 
