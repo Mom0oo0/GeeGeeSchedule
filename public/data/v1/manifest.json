@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-29T12:00:00Z",
+  "synthetic": true,
+  "provenance": {
+    "source": "synthetic",
+    "generator": "scripts/generate-mock-data.ts (src/data/mocks)",
+    "seed": 20261129,
+    "notes": "Synthetic demonstration data. Course codes and titles follow University of Ottawa conventions, but this is not the official course offering: sections, times, rooms, instructors, ratings and availability are invented by a seeded generator. Instructor names are random combinations of common first and last names and do not refer to real people."
+  },
+  "terms": [
+    {
+      "id": "2026-fall",
+      "name": "Fall 2026",
+      "startDate": "2026-09-09",
+      "endDate": "2026-12-09",
+      "file": "terms/2026-fall.json"
+    },
+    {
+      "id": "2027-winter",
+      "name": "Winter 2027",
+      "startDate": "2027-01-11",
+      "endDate": "2027-04-12",
+      "file": "terms/2027-winter.json"
+    }
+  ]
+}
