@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+*.local
+
+# Test & coverage artifacts
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.vitest-cache/
+
+# Benchmarks (raw local runs; curated results live in docs/)
+tests/benchmarks/results/*.local.json
+
+# Python (future data pipeline)
+__pycache__/
+*.pyc
+.venv/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+
+# Local working notes
+notes/
