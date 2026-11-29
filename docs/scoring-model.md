@@ -141,3 +141,14 @@ The order is therefore total and deterministic. When comparing two independently
 - `balance` conflicts by design with `campusDays`. Both are available because students value them differently.
 - Ratings in the demo are synthetic. Real ratings require a provider with redistribution rights.
 - Half-saturation constants are judgement calls. They are documented here so they can be challenged and tuned against real student feedback.
+
+## 8. Clarifications
+
+These were raised while building the independent reference solver. Both implementations follow them.
+
+- **campusTime** per day is the latest end minus the earliest start among that day's campus meetings, even if meetings nest.
+- **balance** sums meeting durations per day; it does not take the length of their union. The two differ only when date-disjoint meetings overlap within one scoring week (§3).
+- A metric with no configured target (for example `earlyStart` when `preferredStart` is null) reports a raw value of 0.
+- A metric is **active** when its target is configured **and** its weight is greater than 0.
+- The lunch window behaves as the half-open interval `[lunchStart, lunchEnd)`. A free run may touch both ends of the window.
+- Duplicate days in `preferredDaysOff` count once.

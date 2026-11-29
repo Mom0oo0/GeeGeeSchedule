@@ -27,7 +27,7 @@ import {
   totalGapMinutes,
 } from '@/engine/scoring/timeMetrics';
 import { expandWeeks, type SlotMeeting } from '@/engine/scoring/week';
-import { METRIC_IDS, type DayOfWeek, type MetricWeights } from '@/engine/types';
+import { METRIC_IDS, type Availability, type DayOfWeek, type MetricWeights } from '@/engine/types';
 import { instructor, NEUTRAL_PREFERENCES, section, timed } from '../../support/builders';
 
 const slot = (day: DayOfWeek, start: number, end: number, extra: Partial<SlotMeeting> = {}): SlotMeeting => ({
@@ -152,7 +152,7 @@ describe('ratings', () => {
 
 describe('section costs', () => {
   it('costs availability per the documented table', () => {
-    const s = (a: Parameters<typeof section>[0]['availability']) =>
+    const s = (a: Partial<Availability>) =>
       section({ id: 'x', meetings: [], availability: a });
     expect(availabilityCost(s({ status: 'open' }))).toBe(0);
     expect(availabilityCost(s({ status: 'unknown' }))).toBe(0.25);

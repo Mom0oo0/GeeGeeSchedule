@@ -15,7 +15,11 @@ export default defineConfig({
     sourcemap: true,
   },
   test: {
-    include: ['src/**/*.test.{ts,tsx}', 'tests/{unit,integration,property,differential}/**/*.test.{ts,tsx}'],
+    include: [
+      'src/**/*.test.{ts,tsx}',
+      'tests/{unit,integration,property,differential}/**/*.test.{ts,tsx}',
+      'tests/reference-solver/**/*.test.ts',
+    ],
     environment: 'node',
     setupFiles: ['./tests/setup.ts'],
     restoreMocks: true,
