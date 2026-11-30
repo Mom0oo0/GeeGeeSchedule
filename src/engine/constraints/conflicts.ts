@@ -25,8 +25,8 @@ export function timedMeetingsConflict(a: TimedMeeting, b: TimedMeeting, term: Te
 }
 
 /**
- * TBA and async meetings are outside the conflict relation; TBA is governed separately by the
- * `allowTba` hard constraint so unknown times are never silently assumed conflict-free.
+ * TBA and async meetings are outside the conflict relation. A schedule containing a TBA meeting is
+ * flagged (`hasTba`) so unknown times are never silently presented as conflict-free.
  */
 export function meetingsConflict(a: Meeting, b: Meeting, term: Term): boolean {
   return a.type === 'timed' && b.type === 'timed' && timedMeetingsConflict(a, b, term);

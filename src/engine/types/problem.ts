@@ -1,27 +1,19 @@
-import type { Course, DayOfWeek, DeliveryMode, Instructor, Language, Minutes, Term } from './model';
+import type { Course, DayOfWeek, Minutes, Term } from './model';
 
 /**
  * Hard constraints (docs/scheduling-semantics.md §4). A schedule violating any of these is invalid.
- * "Any" is expressed as null, never as an empty array.
  */
 export interface HardConstraints {
-  readonly lockedSectionIds: readonly string[];
+  /** Sections the student removed. */
   readonly excludedSectionIds: readonly string[];
-  readonly excludedInstructorIds: readonly string[];
   readonly blockedTimes: readonly TimeBlock[];
   readonly requiredDaysOff: readonly DayOfWeek[];
   readonly earliestStart: Minutes | null;
   readonly latestEnd: Minutes | null;
-  readonly languages: readonly Language[] | null;
-  readonly deliveryModes: readonly DeliveryMode[] | null;
   readonly availabilityMode: AvailabilityMode;
-  readonly allowUnknownAvailability: boolean;
-  readonly maxWaitlistSize: number | null;
-  readonly maxWaitlistedCourses: number | null;
-  readonly allowTba: boolean;
 }
 
-export type AvailabilityMode = 'open-only' | 'allow-waitlist' | 'planning';
+export type AvailabilityMode = 'open-only' | 'allow-waitlist';
 
 export interface TimeBlock {
   readonly day: DayOfWeek;
@@ -29,60 +21,36 @@ export interface TimeBlock {
   readonly end: Minutes;
 }
 
-/** Metric identifiers, in canonical evaluation order (docs/scoring-model.md §4). */
-export const METRIC_IDS = [
-  'gaps',
-  'maxGap',
-  'campusDays',
-  'campusTime',
-  'earlyStart',
-  'lateEnd',
-  'daysOff',
-  'lunch',
-  'balance',
-  'rating',
-  'instructors',
-  'availability',
-  'delivery',
-] as const;
+/** Optional goals, applied in a fixed order (docs/ranking-model.md §4). */
+export interface RankingGoals {
+  readonly fewerDays: boolean;
+  readonly compactDays: boolean;
+}
 
-export type MetricId = (typeof METRIC_IDS)[number];
-
-/** Integer weights 0–10; 0 turns a metric off. */
-export type MetricWeights = Readonly<Record<MetricId, number>>;
-
-/** Soft preferences (docs/scoring-model.md). */
-export interface SoftPreferences {
-  readonly weights: MetricWeights;
+/** What orders the ranked schedules (docs/ranking-model.md). None of this can make a schedule invalid. */
+export interface RankingPreferences {
+  readonly goals: RankingGoals;
   readonly preferredStart: Minutes | null;
   readonly preferredEnd: Minutes | null;
   readonly preferredDaysOff: readonly DayOfWeek[];
-  readonly lunch: LunchPreference | null;
-  readonly preferredInstructorIds: readonly string[];
-  readonly avoidedInstructorIds: readonly string[];
-  readonly preferredDelivery: DeliveryMode | null;
-}
-
-export interface LunchPreference {
-  readonly windowStart: Minutes;
-  readonly windowEnd: Minutes;
-  readonly minutes: Minutes;
+  readonly preferredSectionIds: readonly string[];
 }
 
 export interface ScheduleProblem {
   readonly term: Term;
-  /** Requested courses with full section data. */
+  /** Requested courses with full section data. Their order defines schedule numbering. */
   readonly courses: readonly Course[];
   readonly constraints: HardConstraints;
-  readonly preferences: SoftPreferences;
-  /** Instructors referenced by the courses; missing entries are treated as unrated. */
-  readonly instructors: Readonly<Record<string, Instructor>>;
+  readonly preferences: RankingPreferences;
+  /** How many ranked schedules to return. */
   readonly topK: number;
+  /** How many schedules to list, in canonical order. */
+  readonly maxListed: number;
 }
 
 export interface SolveLimits {
-  /** Wall-clock budget; when exceeded the result is marked best-found. */
+  /** Wall-clock budget; when exceeded the result is marked partial. */
   readonly timeLimitMs: number;
-  /** Search-node budget; when exceeded the result is marked best-found. */
+  /** Search-node budget; when exceeded the result is marked partial. */
   readonly maxNodes: number;
 }

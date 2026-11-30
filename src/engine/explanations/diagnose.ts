@@ -29,10 +29,6 @@ export function buildDiagnostics(space: SearchSpace, infeasible: boolean): Diagn
   return {
     courses: space.diagnostics,
     incompatiblePairs: infeasible ? findIncompatiblePairs(space) : [],
-    lockConflicts: space.lockConflicts,
-    waitlistedOnlyCourses: space.courses
-      .filter((c) => c.options.length > 0 && c.options.every((o) => o.waitlisted))
-      .map((c) => c.course.code),
     optionLimitExceeded: space.optionLimitExceeded,
   };
 }

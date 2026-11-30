@@ -73,8 +73,8 @@ export default tseslint.config(
         {
           patterns: [
             {
-              regex: '^@/engine/(?!types(/|$)|scoring/constants$)',
-              message: 'The reference solver may only import engine types and scoring constants.',
+              regex: '^@/engine/(?!types(/|$))',
+              message: 'The reference solver may only import engine types.',
             },
           ],
         },

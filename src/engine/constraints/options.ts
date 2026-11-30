@@ -1,13 +1,13 @@
 /**
  * Enumerates the valid options ("bundles") of one course: one section group and one surviving
- * section per component (docs/scheduling-semantics.md §2.1), after unary filtering, internal-conflict
- * checks and lock checks.
+ * section per component (docs/scheduling-semantics.md §2.1), after per-section filtering and
+ * internal-conflict checks. Options come out in canonical order (§6.1): by group position, then by
+ * section position in each component in turn.
  */
 import type {
   Course,
   CourseDiagnostics,
   HardConstraints,
-  LockConflict,
   Section,
   SectionRejectionReason,
   Term,
@@ -17,9 +17,9 @@ import { sectionRejectionReason } from './admissibility';
 import { isTimed, meetingListHasInternalConflict, meetingListsConflict } from './conflicts';
 
 /**
- * Upper bound on raw (pre-lock) options enumerated per course. Real uOttawa courses have at most a
- * few hundred combinations; anything beyond this indicates malformed data, and enumerating it would
- * risk exhausting memory on a phone.
+ * Upper bound on options enumerated per course. Real uOttawa courses have at most a few hundred
+ * combinations; anything beyond this indicates malformed data, and enumerating it would risk
+ * exhausting memory on a phone.
  */
 export const MAX_OPTIONS_PER_COURSE = 5000;
 
@@ -33,7 +33,6 @@ export interface CourseOption {
 export interface CourseOptionsResult {
   readonly options: readonly CourseOption[];
   readonly diagnostics: CourseDiagnostics;
-  readonly lockConflicts: readonly LockConflict[];
   readonly limitExceeded: boolean;
 }
 
@@ -41,90 +40,38 @@ export interface FilterContext {
   readonly constraints: HardConstraints;
   readonly term: Term;
   readonly excludedSections: ReadonlySet<string>;
-  readonly excludedInstructors: ReadonlySet<string>;
-  readonly lockedSections: ReadonlySet<string>;
 }
 
 export function createFilterContext(constraints: HardConstraints, term: Term): FilterContext {
-  return {
-    constraints,
-    term,
-    excludedSections: new Set(constraints.excludedSectionIds),
-    excludedInstructors: new Set(constraints.excludedInstructorIds),
-    lockedSections: new Set(constraints.lockedSectionIds),
-  };
+  return { constraints, term, excludedSections: new Set(constraints.excludedSectionIds) };
 }
 
-function timedMeetingsOf(section: Section): TimedMeeting[] {
-  return section.meetings.filter(isTimed);
-}
-
-function findLockConflicts(
-  course: Course,
-  ctx: FilterContext,
-  rejection: Map<string, SectionRejectionReason>,
-) {
-  const conflicts: LockConflict[] = [];
-  const lockedGroups = new Set<string>();
-  for (const group of course.sectionGroups) {
-    for (const component of group.components) {
-      const locked = component.sections.filter((s) => ctx.lockedSections.has(s.id));
-      if (locked.length > 0) lockedGroups.add(group.id);
-      if (locked.length > 1) {
-        for (const s of locked)
-          conflicts.push({ sectionId: s.id, courseCode: course.code, reason: 'sameComponent' });
-      }
-      for (const s of locked) {
-        const reason = rejection.get(s.id);
-        if (reason) conflicts.push({ sectionId: s.id, courseCode: course.code, reason });
-      }
-    }
-  }
-  if (lockedGroups.size > 1) {
-    for (const group of course.sectionGroups) {
-      for (const component of group.components) {
-        for (const s of component.sections) {
-          if (ctx.lockedSections.has(s.id)) {
-            conflicts.push({ sectionId: s.id, courseCode: course.code, reason: 'differentGroups' });
-          }
-        }
-      }
-    }
-  }
-  return conflicts;
+interface Survivor {
+  readonly section: Section;
+  readonly timed: TimedMeeting[];
 }
 
 export function enumerateCourseOptions(course: Course, ctx: FilterContext): CourseOptionsResult {
   const rejectedSections: Partial<Record<SectionRejectionReason, number>> = {};
-  const rejection = new Map<string, SectionRejectionReason>();
   const emptiedComponents: string[] = [];
-  const lockedInCourse: string[] = [];
   let totalSections = 0;
   let internalConflictOptions = 0;
-  let lockMismatchOptions = 0;
   // Boxed so the flag set inside the recursive closure is visible to flow analysis afterwards.
   const limit = { exceeded: false };
   const options: CourseOption[] = [];
 
   for (const group of course.sectionGroups) {
-    const survivors: { section: Section; timed: TimedMeeting[] }[][] = [];
+    const survivors: Survivor[][] = [];
     for (const component of group.components) {
-      const kept: { section: Section; timed: TimedMeeting[] }[] = [];
+      const kept: Survivor[] = [];
       for (const section of component.sections) {
         totalSections++;
-        if (ctx.lockedSections.has(section.id)) lockedInCourse.push(section.id);
-        const reason = sectionRejectionReason(
-          section,
-          ctx.constraints,
-          ctx.excludedSections,
-          ctx.excludedInstructors,
-        );
+        const reason = sectionRejectionReason(section, ctx.constraints, ctx.excludedSections);
         if (reason) {
-          rejection.set(section.id, reason);
           rejectedSections[reason] = (rejectedSections[reason] ?? 0) + 1;
           continue;
         }
-        const timed = timedMeetingsOf(section);
+        const timed = section.meetings.filter(isTimed);
         // A section whose own meetings overlap can never be attended (H2).
         if (meetingListHasInternalConflict(timed, ctx.term)) {
           internalConflictOptions++;
@@ -137,7 +84,7 @@ export function enumerateCourseOptions(course: Course, ctx: FilterContext): Cour
     }
     if (survivors.some((kept) => kept.length === 0)) continue;
 
-    // Depth-first cartesian product with early pruning of internal conflicts.
+    // Depth-first cartesian product in section order, pruning internal conflicts early.
     const chosen: Section[] = [];
     const chosenTimed: TimedMeeting[][] = [];
     const extend = (componentIndex: number): void => {
@@ -165,25 +112,17 @@ export function enumerateCourseOptions(course: Course, ctx: FilterContext): Cour
     extend(0);
   }
 
-  let finalOptions: CourseOption[] = options;
-  if (lockedInCourse.length > 0) {
-    finalOptions = options.filter((o) => lockedInCourse.every((id) => o.sections.some((s) => s.id === id)));
-    lockMismatchOptions = options.length - finalOptions.length;
-  }
-
   const limitExceeded = limit.exceeded;
   return {
-    options: limitExceeded ? [] : finalOptions,
+    options: limitExceeded ? [] : options,
     limitExceeded,
-    lockConflicts: lockedInCourse.length > 0 ? findLockConflicts(course, ctx, rejection) : [],
     diagnostics: {
       courseCode: course.code,
       totalSections,
       rejectedSections,
       internalConflictOptions,
-      lockMismatchOptions,
       emptiedComponents,
-      remainingOptions: limitExceeded ? 0 : finalOptions.length,
+      remainingOptions: limitExceeded ? 0 : options.length,
     },
   };
 }
