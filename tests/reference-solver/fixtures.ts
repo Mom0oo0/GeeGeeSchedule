@@ -8,17 +8,15 @@ import type {
   Course,
   DayOfWeek,
   HardConstraints,
-  Instructor,
   Meeting,
-  MetricWeights,
+  RankingGoals,
+  RankingPreferences,
   ScheduleProblem,
   Section,
   SectionGroup,
-  SoftPreferences,
   Term,
   TimedMeeting,
 } from '@/engine/types';
-import { METRIC_IDS } from '@/engine/types';
 
 export const TERM: Term = {
   id: '2026-fall',
@@ -72,7 +70,7 @@ export function section(id: string, options: SectionOptions = {}): Section {
   };
 }
 
-/** Each inner array is one component's alternatives. */
+/** Each inner array is one component's alternatives. The component takes the kind of its first section. */
 export function group(id: string, components: readonly (readonly Section[])[]): SectionGroup {
   return { id, components: components.map((sections) => ({ kind: sections[0]?.kind ?? 'LEC', sections })) };
 }
@@ -86,56 +84,33 @@ export function simpleCourse(code: string, ...alternatives: readonly Section[]):
   return course(code, [group('A', [alternatives])]);
 }
 
-export function weights(nonZero: Partial<MetricWeights>): MetricWeights {
-  const zero = Object.fromEntries(METRIC_IDS.map((id) => [id, 0])) as Record<keyof MetricWeights, number>;
-  return { ...zero, ...nonZero };
-}
-
 export const PERMISSIVE_CONSTRAINTS: HardConstraints = {
-  lockedSectionIds: [],
   excludedSectionIds: [],
-  excludedInstructorIds: [],
   blockedTimes: [],
   requiredDaysOff: [],
   earliestStart: null,
   latestEnd: null,
-  languages: null,
-  deliveryModes: null,
-  availabilityMode: 'planning',
-  allowUnknownAvailability: true,
-  maxWaitlistSize: null,
-  maxWaitlistedCourses: null,
-  allowTba: true,
+  availabilityMode: 'allow-waitlist',
 };
 
-/** Every weight zero and no targets, so P = 0 unless a test opts in. */
-export const NEUTRAL_PREFERENCES: SoftPreferences = {
-  weights: weights({}),
+/** No goals and no preferences, so ranking is not active unless a test opts in. */
+export const NEUTRAL_PREFERENCES: RankingPreferences = {
+  goals: { fewerDays: false, compactDays: false },
   preferredStart: null,
   preferredEnd: null,
   preferredDaysOff: [],
-  lunch: null,
-  preferredInstructorIds: [],
-  avoidedInstructorIds: [],
-  preferredDelivery: null,
+  preferredSectionIds: [],
 };
 
-export function instructor(id: string, rating: { overall: number; reviewCount: number } | null): Instructor {
-  return {
-    id,
-    name: id,
-    rating:
-      rating === null
-        ? null
-        : { ...rating, difficulty: null, sourceUrl: null, updatedAt: '2026-08-15T12:00:00Z' },
-  };
-}
+export type PreferenceOptions = Partial<Omit<RankingPreferences, 'goals'>> & {
+  readonly goals?: Partial<RankingGoals>;
+};
 
 export interface ProblemOptions {
   readonly constraints?: Partial<HardConstraints>;
-  readonly preferences?: Partial<SoftPreferences>;
-  readonly instructors?: readonly Instructor[];
+  readonly preferences?: PreferenceOptions;
   readonly topK?: number;
+  readonly maxListed?: number;
 }
 
 export function problem(courses: readonly Course[], options: ProblemOptions = {}): ScheduleProblem {
@@ -143,8 +118,12 @@ export function problem(courses: readonly Course[], options: ProblemOptions = {}
     term: TERM,
     courses,
     constraints: { ...PERMISSIVE_CONSTRAINTS, ...options.constraints },
-    preferences: { ...NEUTRAL_PREFERENCES, ...options.preferences },
-    instructors: Object.fromEntries((options.instructors ?? []).map((i) => [i.id, i])),
-    topK: options.topK ?? 10,
+    preferences: {
+      ...NEUTRAL_PREFERENCES,
+      ...options.preferences,
+      goals: { ...NEUTRAL_PREFERENCES.goals, ...options.preferences?.goals },
+    },
+    topK: options.topK ?? 20,
+    maxListed: options.maxListed ?? 1000,
   };
 }

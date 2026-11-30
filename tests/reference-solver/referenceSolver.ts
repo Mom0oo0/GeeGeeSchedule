@@ -1,24 +1,39 @@
 /**
  * Exhaustive reference solver: the oracle for differential tests against src/engine.
- * Enumerate every combination, check every hard rule on the complete combination, score, sort. Nothing clever.
- * Only engine types and scoring constants may be imported from src/engine (enforced by ESLint).
+ * Enumerate every combination, check every hard rule on the complete combination, number the valid ones in
+ * canonical order, measure them, sort. Nothing clever, no pruning.
+ * Only engine types may be imported from src/engine (enforced by ESLint).
  */
-import type { MetricId, ScheduleProblem } from '@/engine/types';
-import { canonicalKey, chosenSections, enumerateCourseOptions, forEachCombination } from './enumerate';
-import { scoreCombination } from './scoring';
+import type { RankMeasures, ScheduleProblem } from '@/engine/types';
+import {
+  canonicalKey,
+  chosenSections,
+  enumerateCourseOptions,
+  forEachCombination,
+  type EnumeratedOption,
+} from './enumerate';
+import { compareRanking, isRankingActive, measureCombination } from './ranking';
 import { isValidCombination } from './validity';
 
 export interface ReferenceSchedule {
+  /** One-based canonical position among valid schedules (scheduling-semantics.md §6.1). */
+  number: number;
+  /** Canonical key (scheduling-semantics.md §7). */
   key: string;
-  penalty: number;
   /** Sorted ascending, i.e. the canonical key split on "|". */
   sectionIds: string[];
-  metrics: Record<MetricId, { raw: number; penalty: number; active: boolean }>;
+  /** Whether any chosen section has a tba meeting (scheduling-semantics.md §3). */
+  hasTba: boolean;
+  /** Always computed, whether or not ranking is active (ranking-model.md §3). */
+  measures: RankMeasures;
 }
 
 export interface ReferenceResult {
-  /** All valid schedules, sorted by ranking (scoring-model.md §6). */
-  validSchedules: ReferenceSchedule[];
+  /** ALL valid schedules in canonical order (number = index + 1). */
+  valid: ReferenceSchedule[];
+  /** ALL valid schedules in ranking order (ranking-model.md §4); empty when ranking is not active. */
+  ranked: ReferenceSchedule[];
+  rankingActive: boolean;
   /** Size of the unfiltered cartesian product; 0 for an empty course list. */
   totalCombinations: number;
 }
@@ -26,18 +41,25 @@ export interface ReferenceResult {
 /** Keeps fixtures and random problems small enough that brute force stays fast. */
 export const MAX_REFERENCE_COMBINATIONS = 200_000;
 
-/** §6: P ascending, then canonical key by UTF-16 code units. Exact P comparison: ties are resolved by key only. */
-export function compareRanking(
-  a: { penalty: number; key: string },
-  b: { penalty: number; key: string },
-): number {
-  if (a.penalty !== b.penalty) return a.penalty < b.penalty ? -1 : 1;
-  if (a.key === b.key) return 0;
-  return a.key < b.key ? -1 : 1;
+/** Lexicographic comparison of two position vectors (scheduling-semantics.md §6.1). */
+function comparePositions(a: readonly number[], b: readonly number[]): number {
+  const shared = Math.min(a.length, b.length);
+  for (let i = 0; i < shared; i++) {
+    if (a[i]! !== b[i]!) return a[i]! - b[i]!;
+  }
+  return a.length - b.length;
 }
 
+/** `topK` and `maxListed` are ignored: both lists are complete and callers slice them. */
 export function referenceSolve(problem: ScheduleProblem): ReferenceResult {
-  if (problem.courses.length === 0) return { validSchedules: [], totalCombinations: 0 };
+  const codes = problem.courses.map((course) => course.code);
+  const duplicated = codes.find((code, index) => codes.indexOf(code) !== index);
+  if (duplicated !== undefined) {
+    throw new Error(`referenceSolve: course ${duplicated} is requested more than once`);
+  }
+
+  const rankingActive = isRankingActive(problem.preferences);
+  if (problem.courses.length === 0) return { valid: [], ranked: [], rankingActive, totalCombinations: 0 };
 
   const optionLists = problem.courses.map(enumerateCourseOptions);
   const totalCombinations = optionLists.reduce((product, options) => product * options.length, 1);
@@ -47,21 +69,27 @@ export function referenceSolve(problem: ScheduleProblem): ReferenceResult {
     );
   }
 
-  const validSchedules: ReferenceSchedule[] = [];
+  const validCombinations: { position: number[]; combination: readonly EnumeratedOption[] }[] = [];
   forEachCombination(optionLists, (combination) => {
     if (!isValidCombination(problem, combination)) return;
-    const sectionIds = chosenSections(combination).map((section) => section.id);
-    const key = canonicalKey(sectionIds);
-    const score = scoreCombination(problem, combination);
-    validSchedules.push({
-      key,
-      penalty: score.penalty,
-      sectionIds: [...sectionIds].sort(),
-      metrics: score.metrics,
-    });
+    validCombinations.push({ position: combination.flatMap((option) => option.position), combination });
   });
-  validSchedules.sort(compareRanking);
-  return { validSchedules, totalCombinations };
-}
+  validCombinations.sort((a, b) => comparePositions(a.position, b.position));
 
-export { metricHasTarget } from './scoring';
+  const valid = validCombinations.map(({ combination }, index): ReferenceSchedule => {
+    const sections = chosenSections(combination);
+    const sectionIds = sections.map((section) => section.id).sort();
+    return {
+      number: index + 1,
+      key: canonicalKey(sectionIds),
+      sectionIds,
+      hasTba: sections.some((section) => section.meetings.some((meeting) => meeting.type === 'tba')),
+      measures: measureCombination(problem, combination),
+    };
+  });
+
+  const ranked = rankingActive
+    ? [...valid].sort((a, b) => compareRanking(problem.preferences.goals, a, b))
+    : [];
+  return { valid, ranked, rankingActive, totalCombinations };
+}

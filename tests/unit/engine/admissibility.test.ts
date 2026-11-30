@@ -5,81 +5,68 @@ import { OPEN_CONSTRAINTS, section, timed } from '../../support/builders';
 
 const reject = (s: ReturnType<typeof section>, c: Partial<HardConstraints>) => {
   const constraints = { ...OPEN_CONSTRAINTS, ...c };
-  return sectionRejectionReason(
-    s,
-    constraints,
-    new Set(constraints.excludedSectionIds),
-    new Set(constraints.excludedInstructorIds),
-  );
+  return sectionRejectionReason(s, constraints, new Set(constraints.excludedSectionIds));
 };
 
 describe('isStatusAdmissible', () => {
-  const table: [AvailabilityStatus, AvailabilityMode, boolean, boolean][] = [
-    ['open', 'open-only', false, true],
-    ['waitlist', 'open-only', false, false],
-    ['waitlist', 'allow-waitlist', false, true],
-    ['closed', 'allow-waitlist', true, false],
-    ['closed', 'planning', false, true],
-    ['unknown', 'open-only', false, false],
-    ['unknown', 'open-only', true, true],
-    ['unknown', 'allow-waitlist', true, true],
-    ['unknown', 'planning', false, true],
-    ['cancelled', 'planning', true, false],
+  const table: [AvailabilityStatus, AvailabilityMode, boolean][] = [
+    ['open', 'open-only', true],
+    ['open', 'allow-waitlist', true],
+    ['waitlist', 'open-only', false],
+    ['waitlist', 'allow-waitlist', true],
+    ['closed', 'open-only', false],
+    ['closed', 'allow-waitlist', false],
+    ['unknown', 'open-only', true],
+    ['unknown', 'allow-waitlist', true],
+    ['cancelled', 'open-only', false],
+    ['cancelled', 'allow-waitlist', false],
   ];
-  it.each(table)('%s in %s (allowUnknown=%s) → %s', (status, mode, allowUnknown, expected) => {
-    expect(isStatusAdmissible(status, mode, allowUnknown)).toBe(expected);
+  it.each(table)('%s in %s → %s', (status, mode, expected) => {
+    expect(isStatusAdmissible(status, mode)).toBe(expected);
   });
 });
 
 describe('sectionRejectionReason', () => {
   const lec = section({ id: 'X-A00', meetings: [timed(0, '10:00', '11:20')], instructorIds: ['p1'] });
+  const withStatus = (status: AvailabilityStatus) => section({ ...lec, availability: { status } });
 
   it('accepts a plain open section', () => {
     expect(reject(lec, {})).toBeNull();
   });
 
   it('rejects cancelled sections in every mode', () => {
-    expect(
-      reject(section({ ...lec, availability: { status: 'cancelled' } }), { availabilityMode: 'planning' }),
-    ).toBe('cancelled');
+    expect(reject(withStatus('cancelled'), { availabilityMode: 'allow-waitlist' })).toBe('cancelled');
+    expect(reject(withStatus('cancelled'), { availabilityMode: 'open-only' })).toBe('cancelled');
   });
 
-  it('rejects excluded sections and excluded instructors', () => {
+  it('rejects sections the student removed', () => {
     expect(reject(lec, { excludedSectionIds: ['X-A00'] })).toBe('excluded');
-    expect(reject(lec, { excludedInstructorIds: ['p1'] })).toBe('excludedInstructor');
+    expect(reject(lec, { excludedSectionIds: ['X-B00'] })).toBeNull();
   });
 
-  it('applies the waitlist length limit and rejects unknown sizes when a limit is set', () => {
-    const wl = (size: number | null) =>
-      section({ ...lec, availability: { status: 'waitlist', waitlistSize: size } });
-    expect(reject(wl(5), { availabilityMode: 'allow-waitlist', maxWaitlistSize: 5 })).toBeNull();
-    expect(reject(wl(6), { availabilityMode: 'allow-waitlist', maxWaitlistSize: 5 })).toBe('waitlistTooLong');
-    expect(reject(wl(null), { availabilityMode: 'allow-waitlist', maxWaitlistSize: 5 })).toBe(
-      'waitlistTooLong',
-    );
-    expect(reject(wl(null), { availabilityMode: 'allow-waitlist', maxWaitlistSize: null })).toBeNull();
+  it('admits waitlisted sections only when waitlists are accepted', () => {
+    expect(reject(withStatus('waitlist'), { availabilityMode: 'allow-waitlist' })).toBeNull();
+    expect(reject(withStatus('waitlist'), { availabilityMode: 'open-only' })).toBe('availability');
   });
 
-  it('lets bilingual sections satisfy any language filter', () => {
-    expect(reject(section({ ...lec, language: 'fr' }), { languages: ['en'] })).toBe('language');
-    expect(reject(section({ ...lec, language: 'bilingual' }), { languages: ['fr'] })).toBeNull();
+  it('never admits a full section, and always admits one with unknown seats', () => {
+    expect(reject(withStatus('closed'), { availabilityMode: 'allow-waitlist' })).toBe('availability');
+    expect(reject(withStatus('unknown'), { availabilityMode: 'open-only' })).toBeNull();
   });
 
-  it('filters delivery modes', () => {
-    expect(reject(section({ ...lec, delivery: 'online' }), { deliveryModes: ['in-person', 'hybrid'] })).toBe(
-      'delivery',
-    );
+  it('ignores instructor, language and delivery: they are display only', () => {
+    const other = section({ ...lec, language: 'fr', delivery: 'online', instructorIds: ['p2', 'p3'] });
+    expect(reject(other, {})).toBeNull();
   });
 
-  it('rejects TBA meetings only when TBA is not allowed', () => {
-    const tba = section({ ...lec, meetings: [{ type: 'tba' }] });
-    expect(reject(tba, { allowTba: false })).toBe('tba');
-    expect(reject(tba, { allowTba: true })).toBeNull();
+  it('always admits sections whose time is not announced', () => {
+    expect(reject(section({ ...lec, meetings: [{ type: 'tba' }] }), {})).toBeNull();
   });
 
   it('applies blocked times with half-open intervals', () => {
     expect(reject(lec, { blockedTimes: [{ day: 0, start: 11 * 60 + 20, end: 13 * 60 }] })).toBeNull();
     expect(reject(lec, { blockedTimes: [{ day: 0, start: 11 * 60, end: 13 * 60 }] })).toBe('blockedTime');
+    expect(reject(lec, { blockedTimes: [{ day: 1, start: 10 * 60, end: 11 * 60 }] })).toBeNull();
   });
 
   it('applies required days off and the earliest/latest window', () => {
@@ -93,5 +80,24 @@ describe('sectionRejectionReason', () => {
   it('never rejects async meetings on time grounds', () => {
     const online = section({ id: 'X-W00', meetings: [{ type: 'async' }], delivery: 'online' });
     expect(reject(online, { requiredDaysOff: [0, 1, 2, 3, 4], earliestStart: 1000 })).toBeNull();
+  });
+
+  it('reports the first failing rule in the documented order', () => {
+    const everything: Partial<HardConstraints> = {
+      excludedSectionIds: ['X-A00'],
+      availabilityMode: 'open-only',
+      blockedTimes: [{ day: 0, start: 600, end: 660 }],
+      requiredDaysOff: [0],
+      earliestStart: 700,
+      latestEnd: 650,
+    };
+    // H3, H4, H9, H5, H6, H7, H8: remove the earlier cause each time and the next one shows.
+    expect(reject(withStatus('cancelled'), everything)).toBe('cancelled');
+    expect(reject(withStatus('waitlist'), everything)).toBe('excluded');
+    expect(reject(withStatus('waitlist'), { ...everything, excludedSectionIds: [] })).toBe('availability');
+    expect(reject(lec, { ...everything, excludedSectionIds: [] })).toBe('blockedTime');
+    expect(reject(lec, { ...everything, excludedSectionIds: [], blockedTimes: [] })).toBe('dayOff');
+    expect(reject(lec, { earliestStart: 700, latestEnd: 650 })).toBe('tooEarly');
+    expect(reject(lec, { latestEnd: 650 })).toBe('tooLate');
   });
 });

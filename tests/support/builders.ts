@@ -2,7 +2,6 @@
  * Compact builders for hand-written engine fixtures. Defaults describe an open, English, in-person
  * section so each test only states what it is about.
  */
-import { DEFAULT_WEIGHTS } from '@/engine/scoring/constants';
 import type {
   Availability,
   ComponentKind,
@@ -11,9 +10,9 @@ import type {
   HardConstraints,
   Instructor,
   Meeting,
+  RankingPreferences,
   ScheduleProblem,
   Section,
-  SoftPreferences,
   Term,
   TimedMeeting,
 } from '@/engine/types';
@@ -96,47 +95,37 @@ export function simpleCourse(code: string, sections: readonly Section[]): Course
 }
 
 export const OPEN_CONSTRAINTS: HardConstraints = {
-  lockedSectionIds: [],
   excludedSectionIds: [],
-  excludedInstructorIds: [],
   blockedTimes: [],
   requiredDaysOff: [],
   earliestStart: null,
   latestEnd: null,
-  languages: null,
-  deliveryModes: null,
-  availabilityMode: 'planning',
-  allowUnknownAvailability: true,
-  maxWaitlistSize: null,
-  maxWaitlistedCourses: null,
-  allowTba: true,
+  availabilityMode: 'allow-waitlist',
 };
 
-export const NEUTRAL_PREFERENCES: SoftPreferences = {
-  weights: DEFAULT_WEIGHTS,
+/** No goals and no preferences: ranking is inactive unless a test turns something on. */
+export const NO_PREFERENCES: RankingPreferences = {
+  goals: { fewerDays: false, compactDays: false },
   preferredStart: null,
   preferredEnd: null,
   preferredDaysOff: [],
-  lunch: null,
-  preferredInstructorIds: [],
-  avoidedInstructorIds: [],
-  preferredDelivery: null,
+  preferredSectionIds: [],
 };
 
 export function problem(spec: {
   courses: readonly Course[];
   constraints?: Partial<HardConstraints>;
-  preferences?: Partial<SoftPreferences>;
-  instructors?: Record<string, Instructor>;
+  preferences?: Partial<RankingPreferences>;
   topK?: number;
+  maxListed?: number;
 }): ScheduleProblem {
   return {
     term: TERM,
     courses: spec.courses,
     constraints: { ...OPEN_CONSTRAINTS, ...spec.constraints },
-    preferences: { ...NEUTRAL_PREFERENCES, ...spec.preferences },
-    instructors: spec.instructors ?? {},
+    preferences: { ...NO_PREFERENCES, ...spec.preferences },
     topK: spec.topK ?? 10,
+    maxListed: spec.maxListed ?? 1000,
   };
 }
 

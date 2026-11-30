@@ -44,28 +44,16 @@ describe('enumerateCourseOptions', () => {
     expect(result.options.map((o) => o.sections.map((s) => s.id))).toEqual([['C-A00', 'C-A02']]);
   });
 
-  it('keeps only options containing every locked section', () => {
-    const result = enumerate(linked, { lockedSectionIds: ['C-A02'] });
-    expect(result.options.map((o) => o.sections.map((s) => s.id))).toEqual([['C-A00', 'C-A02']]);
-    expect(result.diagnostics.lockMismatchOptions).toBe(2);
-    expect(result.lockConflicts).toEqual([]);
+  it('keeps options in canonical order when sections are removed', () => {
+    const result = enumerate(linked, { excludedSectionIds: ['C-A01'] });
+    expect(result.diagnostics.rejectedSections).toEqual({ excluded: 1 });
+    expect(result.options.map((o) => o.sections.map((s) => s.id))).toEqual([
+      ['C-A00', 'C-A02'],
+      ['C-B00', 'C-B01'],
+    ]);
   });
 
-  it('reports locks that cannot coexist', () => {
-    const same = enumerate(linked, { lockedSectionIds: ['C-A01', 'C-A02'] });
-    expect(same.options).toHaveLength(0);
-    expect(same.lockConflicts.map((c) => c.reason)).toEqual(['sameComponent', 'sameComponent']);
-
-    const groups = enumerate(linked, { lockedSectionIds: ['C-A01', 'C-B01'] });
-    expect(groups.options).toHaveLength(0);
-    expect(groups.lockConflicts.every((c) => c.reason === 'differentGroups')).toBe(true);
-
-    const excluded = enumerate(linked, { lockedSectionIds: ['C-A01'], excludedSectionIds: ['C-A01'] });
-    expect(excluded.options).toHaveLength(0);
-    expect(excluded.lockConflicts).toEqual([{ sectionId: 'C-A01', courseCode: 'C', reason: 'excluded' }]);
-  });
-
-  it('ignores locks on sections of other courses', () => {
-    expect(enumerate(linked, { lockedSectionIds: ['OTHER-A00'] }).options).toHaveLength(3);
+  it('ignores removed sections of other courses', () => {
+    expect(enumerate(linked, { excludedSectionIds: ['OTHER-A00'] }).options).toHaveLength(3);
   });
 });

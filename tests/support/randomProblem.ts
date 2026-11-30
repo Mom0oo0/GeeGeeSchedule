@@ -12,20 +12,17 @@ import type {
   DayOfWeek,
   DeliveryMode,
   HardConstraints,
-  Instructor,
   Language,
   Meeting,
-  MetricWeights,
+  RankingPreferences,
   ScheduleProblem,
   Section,
   SectionGroup,
-  SoftPreferences,
   Term,
   TimeBlock,
   TimedMeeting,
   WeekPattern,
 } from '@/engine/types';
-import { METRIC_IDS } from '@/engine/types';
 
 export interface RandomProblemSize {
   /** Exact number of courses; 0 gives the degenerate empty problem. Default: random 1–5. */
@@ -403,37 +400,6 @@ function buildCourse(
   };
 }
 
-function instructors(rng: Rng): Record<string, Instructor> {
-  const map: Record<string, Instructor> = {};
-  for (const id of INSTRUCTOR_POOL) {
-    const kind = rng.weighted([
-      ['rated', 60],
-      ['unrated', 25],
-      ['missing', 15],
-    ] as const);
-    if (kind === 'missing') continue;
-    map[id] = {
-      id,
-      name: `Instructor ${id}`,
-      rating:
-        kind === 'unrated'
-          ? null
-          : {
-              overall: 1 + rng.int(0, 40) / 10,
-              reviewCount: rng.pick([0, 1, 2, 5, 20, 200]),
-              difficulty: null,
-              sourceUrl: null,
-              updatedAt: '2026-08-15T12:00:00Z',
-            },
-    };
-  }
-  return map;
-}
-
-function nonEmptySubset<T>(rng: Rng, items: readonly T[]): T[] {
-  return rng.sample(items, rng.int(1, items.length));
-}
-
 function constraints(
   rng: Rng,
   sectionIds: readonly string[],
@@ -459,12 +425,11 @@ function constraints(
       }
     }
   }
-  const lockedSectionIds = often(0.15) ? rng.sample(sectionIds, rng.int(1, 2)) : [];
-  if (rng.chance(0.03)) lockedSectionIds.push('ZZZ9999-A00');
+  const excludedSectionIds = often(0.2) ? rng.sample(sectionIds, rng.int(1, 3)) : [];
+  // An ID that belongs to no requested course must be ignored.
+  if (rng.chance(0.03)) excludedSectionIds.push('ZZZ9999-A00');
   return {
-    lockedSectionIds,
-    excludedSectionIds: often(0.15) ? rng.sample(sectionIds, rng.int(1, 3)) : [],
-    excludedInstructorIds: often(0.1) ? [rng.pick(INSTRUCTOR_POOL)] : [],
+    excludedSectionIds,
     blockedTimes,
     requiredDaysOff: often(0.2) ? [(rng.chance(0.85) ? rng.int(0, 4) : rng.int(5, 6)) as DayOfWeek] : [],
     earliestStart: often(0.2)
@@ -477,48 +442,36 @@ function constraints(
         ? rng.pick(slots).end
         : rng.pick([1020, 1080, 1140, 1200, 1260])
       : null,
-    languages: often(0.2) ? nonEmptySubset<Language>(rng, ['en', 'fr', 'bilingual']) : null,
-    deliveryModes: often(0.2) ? nonEmptySubset<DeliveryMode>(rng, ['in-person', 'online', 'hybrid']) : null,
     availabilityMode: rng.weighted([
-      ['open-only', 25],
-      ['allow-waitlist', 35],
-      ['planning', 40],
+      ['open-only', 35],
+      ['allow-waitlist', 65],
     ] as const),
-    allowUnknownAvailability: rng.chance(0.5),
-    maxWaitlistSize: often(0.25) ? rng.int(0, 30) : null,
-    maxWaitlistedCourses: often(0.25) ? rng.int(0, 2) : null,
-    allowTba: !often(0.3),
   };
 }
 
-function preferences(rng: Rng): SoftPreferences {
-  const allZero = rng.chance(0.04);
-  const weights = Object.fromEntries(
-    METRIC_IDS.map((id) => [id, allZero || rng.chance(0.3) ? 0 : rng.int(1, 10)]),
-  ) as Record<keyof MetricWeights, number>;
-  let lunch: SoftPreferences['lunch'] = null;
-  if (rng.chance(0.6)) {
-    if (rng.chance(0.5)) {
-      lunch = { windowStart: 660, windowEnd: 840, minutes: 45 };
-    } else {
-      const windowStart = rng.pick([600, 630, 660, 690, 720]);
-      // Window length may be shorter than the required minutes: every day with a meeting then fails.
-      lunch = {
-        windowStart,
-        windowEnd: windowStart + rng.pick([60, 90, 120, 180, 240]),
-        minutes: rng.pick([30, 40, 45, 50, 60, 70, 75, 90]),
-      };
-    }
-  }
+function preferences(rng: Rng, sectionIds: readonly string[], slots: readonly Slot[]): RankingPreferences {
+  // About one problem in eight has nothing to rank by, to exercise the inactive-ranking path.
+  const nothing = rng.chance(0.12);
+  const on = (p: number): boolean => !nothing && rng.chance(p);
+  const preferredSectionIds = on(0.45) ? rng.sample(sectionIds, rng.int(1, 4)) : [];
+  if (preferredSectionIds.length > 0 && rng.chance(0.1)) preferredSectionIds.push('ZZZ9999-A00');
+  // Half of the time targets sit exactly on a meeting boundary, to hit the strict comparisons.
+  const boundary = slots.length > 0 && rng.chance(0.5);
   return {
-    weights,
-    preferredStart: rng.chance(0.6) ? rng.pick([480, 510, 540, 570, 600, 630, 660]) : null,
-    preferredEnd: rng.chance(0.6) ? rng.pick([900, 960, 1020, 1080, 1140, 1200, 1260]) : null,
-    preferredDaysOff: rng.chance(0.3) ? rng.sample<DayOfWeek>([0, 1, 2, 3, 4, 5], rng.int(1, 2)) : [],
-    lunch,
-    preferredInstructorIds: rng.chance(0.3) ? rng.sample(INSTRUCTOR_POOL, rng.int(1, 2)) : [],
-    avoidedInstructorIds: rng.chance(0.3) ? rng.sample(INSTRUCTOR_POOL, rng.int(1, 2)) : [],
-    preferredDelivery: rng.chance(0.4) ? rng.pick(['in-person', 'online', 'hybrid'] as const) : null,
+    goals: { fewerDays: on(0.5), compactDays: on(0.5) },
+    preferredStart: on(0.5)
+      ? boundary
+        ? rng.pick(slots).start
+        : rng.pick([480, 510, 540, 570, 600, 630, 660])
+      : null,
+    preferredEnd: on(0.5)
+      ? boundary
+        ? rng.pick(slots).end
+        : rng.pick([900, 960, 1020, 1080, 1140, 1200, 1260])
+      : null,
+    // Duplicates are allowed on purpose: a day listed twice counts once.
+    preferredDaysOff: on(0.35) ? Array.from({ length: rng.int(1, 3) }, () => rng.int(0, 5) as DayOfWeek) : [],
+    preferredSectionIds,
   };
 }
 
@@ -528,7 +481,7 @@ export function randomProblem(seed: number, size: Partial<RandomProblemSize> = {
   const courseCount = size.courses ?? rng.int(1, 5);
   const shapes = problemShapes(rng, courseCount, resolved);
   // About half the problems are harsh (dense collisions, scarce seats, many constraints) and usually infeasible
-  // or nearly so; the relaxed half keeps enough valid schedules to exercise ranking and top-K.
+  // or nearly so; the relaxed half keeps enough valid schedules to exercise ranking and listing.
   const harsh = rng.chance(0.5);
   const slots = new SlotPool(rng, harsh ? 0.35 : 0.2);
   const usedCodes = new Set<string>();
@@ -542,8 +495,8 @@ export function randomProblem(seed: number, size: Partial<RandomProblemSize> = {
     term: TERM,
     courses,
     constraints: constraints(rng, sectionIds, slots.all(), harsh),
-    preferences: preferences(rng),
-    instructors: instructors(rng),
+    preferences: preferences(rng, sectionIds, slots.all()),
     topK: rng.pick([1, 3, 10, 50]),
+    maxListed: rng.pick([1, 4, 25, 1000]),
   };
 }

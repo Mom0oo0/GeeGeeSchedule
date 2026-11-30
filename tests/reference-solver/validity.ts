@@ -12,22 +12,7 @@ import type {
 } from '@/engine/types';
 import { chosenSections, type Combination } from './enumerate';
 
-export type HardRuleId =
-  | 'H2-conflict'
-  | 'H3-cancelled'
-  | 'H4-locked'
-  | 'H5-excluded'
-  | 'H6-excludedInstructor'
-  | 'H7-blockedTime'
-  | 'H8-requiredDayOff'
-  | 'H9-earliestStart'
-  | 'H10-latestEnd'
-  | 'H11-language'
-  | 'H12-delivery'
-  | 'H13-availability'
-  | 'H14-waitlistSize'
-  | 'H15-waitlistedCourses'
-  | 'H16-tba';
+export type HardRuleId = 'H1' | 'H2' | 'H3' | 'H4' | 'H5' | 'H6' | 'H7' | 'H8' | 'H9';
 
 type Check = (problem: ScheduleProblem, combination: Combination) => boolean;
 
@@ -38,6 +23,28 @@ function isTimed(meeting: Meeting): meeting is TimedMeeting {
 function timedMeetings(combination: Combination): TimedMeeting[] {
   return chosenSections(combination).flatMap((section) => section.meetings.filter(isTimed));
 }
+
+/**
+ * H1: exactly one option per requested course, where an option is one group of that course and exactly one
+ * section from each of the group's components, in component order (§2.1). Combinations built by the oracle's
+ * own enumeration satisfy this by construction; the check matters for combinations built from elsewhere.
+ */
+export const violatesStructure: Check = (problem, combination) => {
+  if (combination.length !== problem.courses.length) return true;
+  return combination.some((option, courseIndex) => {
+    const course = problem.courses[courseIndex]!;
+    if (option.course !== undefined && option.course.code !== course.code) return true;
+    const isOptionOfSomeGroup = course.sectionGroups.some(
+      (group) =>
+        group.id === option.groupId &&
+        group.components.length === option.sections.length &&
+        group.components.every((component, componentIndex) =>
+          component.sections.some((section) => section.id === option.sections[componentIndex]!.id),
+        ),
+    );
+    return !isOptionOfSomeGroup;
+  });
+};
 
 /** §3, all four conditions, with missing dates replaced by the term bounds. */
 export function meetingsConflict(problem: ScheduleProblem, m1: TimedMeeting, m2: TimedMeeting): boolean {
@@ -64,29 +71,15 @@ export const violatesMeetingConflict: Check = (problem, combination) => {
   return false;
 };
 
+// H3: in every mode.
 export const violatesCancelled: Check = (_problem, combination) =>
   chosenSections(combination).some((section) => section.availability.status === 'cancelled');
 
-// H4: a locked ID only binds if some requested course actually contains a section with that ID.
-export const violatesLocked: Check = (problem, combination) => {
-  const requestedIds = new Set<string>();
-  for (const course of problem.courses)
-    for (const group of course.sectionGroups)
-      for (const component of group.components)
-        for (const section of component.sections) requestedIds.add(section.id);
-  const chosenIds = new Set(chosenSections(combination).map((section) => section.id));
-  return problem.constraints.lockedSectionIds.some((id) => requestedIds.has(id) && !chosenIds.has(id));
-};
-
+// H4: excluded IDs of sections that are in no requested course can never match a chosen section.
 export const violatesExcluded: Check = (problem, combination) =>
   chosenSections(combination).some((section) => problem.constraints.excludedSectionIds.includes(section.id));
 
-export const violatesExcludedInstructor: Check = (problem, combination) =>
-  chosenSections(combination).some((section) =>
-    section.instructorIds.some((id) => problem.constraints.excludedInstructorIds.includes(id)),
-  );
-
-// H7: weekly, so week pattern and date range are deliberately ignored.
+// H5: weekly, so week pattern and date range are deliberately ignored.
 export const violatesBlockedTime: Check = (problem, combination) =>
   timedMeetings(combination).some((meeting) =>
     problem.constraints.blockedTimes.some(
@@ -94,106 +87,54 @@ export const violatesBlockedTime: Check = (problem, combination) =>
     ),
   );
 
+// H6: any timed meeting on a listed day, whatever the delivery, week pattern or dates.
 export const violatesRequiredDayOff: Check = (problem, combination) =>
   timedMeetings(combination).some((meeting) => problem.constraints.requiredDaysOff.includes(meeting.day));
 
+// H7
 export const violatesEarliestStart: Check = (problem, combination) => {
   const earliest = problem.constraints.earliestStart;
   if (earliest === null) return false;
   return timedMeetings(combination).some((meeting) => meeting.start < earliest);
 };
 
+// H8
 export const violatesLatestEnd: Check = (problem, combination) => {
   const latest = problem.constraints.latestEnd;
   if (latest === null) return false;
   return timedMeetings(combination).some((meeting) => meeting.end > latest);
 };
 
-// H11: lists are never empty (rejected at validation), so "bilingual satisfies any non-empty list" means always.
-export const violatesLanguage: Check = (problem, combination) => {
-  const languages = problem.constraints.languages;
-  if (languages === null) return false;
-  return chosenSections(combination).some(
-    (section) => section.language !== 'bilingual' && !languages.includes(section.language),
-  );
+/** §5.1 table, transcribed cell by cell. The cancelled row reads "no (H3)": inadmissible in both modes. */
+const ADMISSIBILITY: Readonly<Record<AvailabilityStatus, Readonly<Record<AvailabilityMode, boolean>>>> = {
+  open: { 'open-only': true, 'allow-waitlist': true },
+  waitlist: { 'open-only': false, 'allow-waitlist': true },
+  closed: { 'open-only': false, 'allow-waitlist': false },
+  unknown: { 'open-only': true, 'allow-waitlist': true },
+  cancelled: { 'open-only': false, 'allow-waitlist': false },
 };
 
-export const violatesDelivery: Check = (problem, combination) => {
-  const modes = problem.constraints.deliveryModes;
-  if (modes === null) return false;
-  return chosenSections(combination).some((section) => !modes.includes(section.delivery));
-};
-
-/** §5.1 table, transcribed cell by cell. 'ifAllowUnknown' is the "only if allowUnknownAvailability" cell. */
-const ADMISSIBILITY: Readonly<
-  Record<AvailabilityStatus, Readonly<Record<AvailabilityMode, boolean | 'ifAllowUnknown'>>>
-> = {
-  open: { 'open-only': true, 'allow-waitlist': true, planning: true },
-  waitlist: { 'open-only': false, 'allow-waitlist': true, planning: true },
-  closed: { 'open-only': false, 'allow-waitlist': false, planning: true },
-  unknown: { 'open-only': 'ifAllowUnknown', 'allow-waitlist': 'ifAllowUnknown', planning: true },
-  cancelled: { 'open-only': false, 'allow-waitlist': false, planning: false },
-};
-
-export function isAdmissible(section: Section, mode: AvailabilityMode, allowUnknown: boolean): boolean {
-  const cell = ADMISSIBILITY[section.availability.status][mode];
-  return cell === 'ifAllowUnknown' ? allowUnknown : cell;
+export function isAdmissible(section: Section, mode: AvailabilityMode): boolean {
+  return ADMISSIBILITY[section.availability.status][mode];
 }
 
+// H9: the counts are display only; status alone decides.
 export const violatesAvailability: Check = (problem, combination) =>
-  chosenSections(combination).some(
-    (section) =>
-      !isAdmissible(
-        section,
-        problem.constraints.availabilityMode,
-        problem.constraints.allowUnknownAvailability,
-      ),
-  );
-
-// H14 applies in every mode, planning included.
-export const violatesWaitlistSize: Check = (problem, combination) => {
-  const max = problem.constraints.maxWaitlistSize;
-  if (max === null) return false;
-  return chosenSections(combination).some((section) => {
-    if (section.availability.status !== 'waitlist') return false;
-    const size = section.availability.waitlistSize;
-    return size === null || size > max;
-  });
-};
-
-// H15 counts courses, not sections: two waitlisted components of one course count once.
-export const violatesWaitlistedCourses: Check = (problem, combination) => {
-  const max = problem.constraints.maxWaitlistedCourses;
-  if (max === null) return false;
-  const waitlistedCourses = combination.filter((option) =>
-    option.sections.some((section) => section.availability.status === 'waitlist'),
-  ).length;
-  return waitlistedCourses > max;
-};
-
-export const violatesTba: Check = (problem, combination) =>
-  !problem.constraints.allowTba &&
-  chosenSections(combination).some((section) => section.meetings.some((meeting) => meeting.type === 'tba'));
+  chosenSections(combination).some((section) => !isAdmissible(section, problem.constraints.availabilityMode));
 
 const CHECKS: readonly (readonly [HardRuleId, Check])[] = [
-  ['H2-conflict', violatesMeetingConflict],
-  ['H3-cancelled', violatesCancelled],
-  ['H4-locked', violatesLocked],
-  ['H5-excluded', violatesExcluded],
-  ['H6-excludedInstructor', violatesExcludedInstructor],
-  ['H7-blockedTime', violatesBlockedTime],
-  ['H8-requiredDayOff', violatesRequiredDayOff],
-  ['H9-earliestStart', violatesEarliestStart],
-  ['H10-latestEnd', violatesLatestEnd],
-  ['H11-language', violatesLanguage],
-  ['H12-delivery', violatesDelivery],
-  ['H13-availability', violatesAvailability],
-  ['H14-waitlistSize', violatesWaitlistSize],
-  ['H15-waitlistedCourses', violatesWaitlistedCourses],
-  ['H16-tba', violatesTba],
+  ['H1', violatesStructure],
+  ['H2', violatesMeetingConflict],
+  ['H3', violatesCancelled],
+  ['H4', violatesExcluded],
+  ['H5', violatesBlockedTime],
+  ['H6', violatesRequiredDayOff],
+  ['H7', violatesEarliestStart],
+  ['H8', violatesLatestEnd],
+  ['H9', violatesAvailability],
 ];
 
-/** All violated rules (H1 holds by construction: a combination has exactly one option per course). */
+/** All violated rules, in rule order H1..H9. A cancelled section is reported under both H3 and H9 (§5.1). */
 export function findViolations(problem: ScheduleProblem, combination: Combination): HardRuleId[] {
   return CHECKS.filter(([, check]) => check(problem, combination)).map(([id]) => id);
 }
