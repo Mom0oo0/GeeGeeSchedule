@@ -1,1 +1,256 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+@import './fonts.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Semantic design tokens. Components use these names (bg-surface, text-ink-2, border-line ...),
+ * never raw palette values, so light and dark themes stay in sync.
+ */
+:root {
+  --canvas: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --surface-3: #e7eaef;
+  --line: #e2e5ea;
+  --line-strong: #cbd1da;
+  --ink: #1b1e24;
+  --ink-2: #484f5c;
+  --ink-3: #646c7a;
+
+  /* uOttawa garnet: the single accent, reserved for primary actions and selection. */
+  --accent: #8f001a;
+  --accent-hover: #73001a;
+  --accent-fg: #ffffff;
+  --accent-text: #8f001a;
+  --accent-soft: #f8e9ec;
+  --focus: #8f001a;
+
+  --ok: #1d7044;
+  --ok-soft: #e4f3ea;
+  --warn: #8a5300;
+  --warn-soft: #fbf0dc;
+  --bad: #b3261e;
+  --bad-soft: #fbe9e7;
+  --neutral-soft: #eceef2;
+
+  --blocked-stripe: rgb(27 30 36 / 0.07);
+  --shadow-pop: 0 1px 2px rgb(16 24 40 / 0.06), 0 8px 24px -6px rgb(16 24 40 / 0.16);
+
+  /* Course palette: tint (block background), bar (edge and thumbnail), ink (text on tint). */
+  --c0-tint: #e6effc;
+  --c0-bar: #2f6fdb;
+  --c0-ink: #163a75;
+  --c1-tint: #dff3f0;
+  --c1-bar: #12897b;
+  --c1-ink: #0b4a43;
+  --c2-tint: #fcf0d9;
+  --c2-bar: #c98500;
+  --c2-ink: #5c3c00;
+  --c3-tint: #eee9fb;
+  --c3-bar: #6e4fd6;
+  --c3-ink: #382374;
+  --c4-tint: #e5f3e3;
+  --c4-bar: #3b8a2e;
+  --c4-ink: #1e4917;
+  --c5-tint: #fbe7ef;
+  --c5-bar: #c43b73;
+  --c5-ink: #6a1b3d;
+  --c6-tint: #e3eef3;
+  --c6-bar: #3a7d9c;
+  --c6-ink: #1d4253;
+  --c7-tint: #fdeadf;
+  --c7-bar: #d1601c;
+  --c7-ink: #6b2c08;
+
+  color-scheme: light;
+}
+
+.dark {
+  --canvas: #14161b;
+  --surface: #1b1e24;
+  --surface-2: #22262d;
+  --surface-3: #2b3038;
+  --line: #2c313a;
+  --line-strong: #3d4450;
+  --ink: #e9ebef;
+  --ink-2: #b8bec8;
+  --ink-3: #8e96a3;
+
+  --accent: #b4263f;
+  --accent-hover: #c73650;
+  --accent-fg: #ffffff;
+  --accent-text: #f28a9b;
+  --accent-soft: #3a1820;
+  --focus: #f28a9b;
+
+  --ok: #5cc98d;
+  --ok-soft: #173326;
+  --warn: #e8b04f;
+  --warn-soft: #382b12;
+  --bad: #f2867c;
+  --bad-soft: #3d1c1a;
+  --neutral-soft: #2a2e36;
+
+  --blocked-stripe: rgb(233 235 239 / 0.07);
+  --shadow-pop: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -8px rgb(0 0 0 / 0.6);
+
+  --c0-tint: #1d2a40;
+  --c0-bar: #5b93f0;
+  --c0-ink: #d3e2fb;
+  --c1-tint: #15302d;
+  --c1-bar: #33b3a3;
+  --c1-ink: #c6eee9;
+  --c2-tint: #33290f;
+  --c2-bar: #e0a32b;
+  --c2-ink: #f6e2b5;
+  --c3-tint: #29223f;
+  --c3-bar: #937af0;
+  --c3-ink: #ddd4fb;
+  --c4-tint: #1d2e1a;
+  --c4-bar: #62b354;
+  --c4-ink: #cfeac9;
+  --c5-tint: #3a1d2a;
+  --c5-bar: #e0679a;
+  --c5-ink: #f8d0e1;
+  --c6-tint: #1a2b33;
+  --c6-bar: #5fa8c9;
+  --c6-ink: #cfe6f0;
+  --c7-tint: #3a2416;
+  --c7-bar: #ec8a4d;
+  --c7-ink: #f9d9c4;
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-focus: var(--focus);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-neutral-soft: var(--neutral-soft);
+  --shadow-pop: var(--shadow-pop);
+}
+
+@theme {
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-condensed: 'IBM Plex Sans Condensed', 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale for a dense productivity tool: 14 px body, modest steps. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.375rem;
+  --text-md: 1rem;
+  --text-md--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.625rem;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --animate-fade-in: fade-in 140ms ease-out;
+  --animate-sheet-in: sheet-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(2px);
+    }
+  }
+  @keyframes sheet-in {
+    from {
+      transform: translateY(16px);
+      opacity: 0;
+    }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    font-feature-settings: 'kern';
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .course-tint {
+    background-color: var(--course-tint);
+  }
+  .course-ink {
+    color: var(--course-ink);
+  }
+  .course-bar {
+    background-color: var(--course-bar);
+  }
+  .hatched {
+    background-image: repeating-linear-gradient(-45deg, var(--blocked-stripe) 0 6px, transparent 6px 12px);
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  html {
+    background: white;
+  }
+}
