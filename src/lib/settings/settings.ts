@@ -1,17 +1,16 @@
 import type {
   AvailabilityMode,
   DayOfWeek,
-  DeliveryMode,
   HardConstraints,
-  MetricWeights,
   Minutes,
-  SoftPreferences,
+  RankingGoals,
+  RankingPreferences,
 } from '@/engine';
-import { DEFAULT_WEIGHTS, toMinutes } from '@/engine';
+import { toMinutes } from '@/engine';
 
 /**
  * What the student asked for, in their terms ("prefer" vs "require"). The engine's HardConstraints
- * and SoftPreferences are derived from this by `toEngineInputs`, so there is a single source of
+ * and RankingPreferences are derived from this by `toEngineInputs`, so there is a single source of
  * truth and a preference can never silently become a requirement or vice versa.
  */
 export type Strictness = 'off' | 'prefer' | 'require';
@@ -21,99 +20,71 @@ export interface TimeTarget {
   readonly strictness: Strictness;
 }
 
-export type InstructorStance = 'prefer' | 'avoid' | 'exclude';
+/** A section is included unless the student marks it. Preferred ranks first; removed is never used. */
+export type SectionChoice = 'preferred' | 'removed';
+export type SectionChoices = Readonly<Record<string, SectionChoice>>;
 
 export interface BlockedTime {
   readonly id: string;
-  readonly day: DayOfWeek;
+  /** One entry can cover several days, e.g. work on Monday, Wednesday and Friday evenings. */
+  readonly days: readonly DayOfWeek[];
   readonly start: Minutes;
   readonly end: Minutes;
-  /** Private note; stored locally only. */
+  /** The student's own reason (work, practice, lunch). Stored locally only. */
   readonly label: string;
 }
 
 export interface ScheduleSettings {
-  readonly weights: MetricWeights;
+  readonly goals: RankingGoals;
   readonly startTime: TimeTarget;
   readonly endTime: TimeTarget;
   readonly daysOff: { readonly days: readonly DayOfWeek[]; readonly strictness: Exclude<Strictness, 'off'> };
-  readonly lunch: {
-    readonly enabled: boolean;
-    readonly windowStart: Minutes;
-    readonly windowEnd: Minutes;
-    readonly minutes: Minutes;
-  };
-  readonly language: 'any' | 'en' | 'fr';
-  readonly delivery: { readonly mode: 'any' | DeliveryMode; readonly strictness: Exclude<Strictness, 'off'> };
   readonly availabilityMode: AvailabilityMode;
-  readonly allowUnknownAvailability: boolean;
-  readonly maxWaitlistSize: number | null;
-  readonly maxWaitlistedCourses: number | null;
-  readonly allowTba: boolean;
   readonly blockedTimes: readonly BlockedTime[];
-  readonly lockedSectionIds: readonly string[];
-  readonly excludedSectionIds: readonly string[];
-  readonly instructors: Readonly<Record<string, InstructorStance>>;
 }
 
+/** Nothing is assumed about the student: no goals and no preferences until they choose some. */
 export const DEFAULT_SETTINGS: ScheduleSettings = {
-  weights: DEFAULT_WEIGHTS,
-  startTime: { minutes: toMinutes(9), strictness: 'prefer' },
-  endTime: { minutes: toMinutes(18), strictness: 'prefer' },
+  goals: { fewerDays: false, compactDays: false },
+  startTime: { minutes: toMinutes(9), strictness: 'off' },
+  endTime: { minutes: toMinutes(18), strictness: 'off' },
   daysOff: { days: [], strictness: 'prefer' },
-  lunch: { enabled: true, windowStart: toMinutes(11), windowEnd: toMinutes(14), minutes: 45 },
-  language: 'any',
-  delivery: { mode: 'any', strictness: 'prefer' },
   availabilityMode: 'allow-waitlist',
-  allowUnknownAvailability: true,
-  maxWaitlistSize: null,
-  maxWaitlistedCourses: null,
-  allowTba: true,
   blockedTimes: [],
-  lockedSectionIds: [],
-  excludedSectionIds: [],
-  instructors: {},
 };
 
-function instructorsWith(settings: ScheduleSettings, stance: InstructorStance): string[] {
-  return Object.entries(settings.instructors)
-    .filter(([, s]) => s === stance)
+function sectionsWith(choices: readonly SectionChoices[], choice: SectionChoice): string[] {
+  return choices
+    .flatMap((c) => Object.entries(c))
+    .filter(([, value]) => value === choice)
     .map(([id]) => id)
     .sort();
 }
 
-export function toEngineInputs(settings: ScheduleSettings): {
+export function toEngineInputs(
+  settings: ScheduleSettings,
+  sectionChoices: readonly SectionChoices[] = [],
+): {
   constraints: HardConstraints;
-  preferences: SoftPreferences;
+  preferences: RankingPreferences;
 } {
-  const { startTime, endTime, daysOff, delivery, lunch } = settings;
+  const { startTime, endTime, daysOff } = settings;
   const constraints: HardConstraints = {
-    lockedSectionIds: settings.lockedSectionIds,
-    excludedSectionIds: settings.excludedSectionIds,
-    excludedInstructorIds: instructorsWith(settings, 'exclude'),
-    blockedTimes: settings.blockedTimes.map(({ day, start, end }) => ({ day, start, end })),
+    excludedSectionIds: sectionsWith(sectionChoices, 'removed'),
+    blockedTimes: settings.blockedTimes.flatMap(({ days, start, end }) =>
+      days.map((day) => ({ day, start, end })),
+    ),
     requiredDaysOff: daysOff.strictness === 'require' ? daysOff.days : [],
     earliestStart: startTime.strictness === 'require' ? startTime.minutes : null,
     latestEnd: endTime.strictness === 'require' ? endTime.minutes : null,
-    languages: settings.language === 'any' ? null : [settings.language],
-    deliveryModes: delivery.mode !== 'any' && delivery.strictness === 'require' ? [delivery.mode] : null,
     availabilityMode: settings.availabilityMode,
-    allowUnknownAvailability: settings.allowUnknownAvailability,
-    maxWaitlistSize: settings.maxWaitlistSize,
-    maxWaitlistedCourses: settings.maxWaitlistedCourses,
-    allowTba: settings.allowTba,
   };
-  const preferences: SoftPreferences = {
-    weights: settings.weights,
+  const preferences: RankingPreferences = {
+    goals: settings.goals,
     preferredStart: startTime.strictness === 'prefer' ? startTime.minutes : null,
     preferredEnd: endTime.strictness === 'prefer' ? endTime.minutes : null,
     preferredDaysOff: daysOff.strictness === 'prefer' ? daysOff.days : [],
-    lunch: lunch.enabled
-      ? { windowStart: lunch.windowStart, windowEnd: lunch.windowEnd, minutes: lunch.minutes }
-      : null,
-    preferredInstructorIds: instructorsWith(settings, 'prefer'),
-    avoidedInstructorIds: instructorsWith(settings, 'avoid'),
-    preferredDelivery: delivery.mode !== 'any' && delivery.strictness === 'prefer' ? delivery.mode : null,
+    preferredSectionIds: sectionsWith(sectionChoices, 'preferred'),
   };
   return { constraints, preferences };
 }

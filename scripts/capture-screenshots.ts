@@ -14,6 +14,21 @@ async function loadSample(page: Page): Promise<void> {
     .getByText(/^\d+ options?$/)
     .first()
     .waitFor();
+  // Show the ranked list too: one goal and one preference.
+  await nav(page, 'Preferences');
+  await page.getByRole('button', { name: /^Fewer days/ }).click();
+  await page.getByRole('button', { name: 'Friday', exact: true }).click();
+  await nav(page, 'Courses');
+  // The solver waits for a pause in edits before re-running; give the new result time to render.
+  await page.waitForTimeout(800);
+}
+
+/** Opens a workspace panel on either layout: sidebar tabs on desktop, the tab bar on phones. */
+async function nav(page: Page, name: string): Promise<void> {
+  const tab = page.getByRole('tab', { name });
+  if (await tab.count()) await tab.click();
+  else
+    await page.getByRole('navigation', { name: 'Workspace sections' }).getByRole('button', { name }).click();
 }
 
 const browser = await chromium.launch();
@@ -23,13 +38,19 @@ for (const theme of ['light', 'dark'] as const) {
     colorScheme: theme,
     deviceScaleFactor: 2,
   });
-  await page.addInitScript((t) => localStorage.setItem('geegee:theme', t), theme);
+  await page.addInitScript((t) => {
+    localStorage.setItem('geegee:theme', t);
+    localStorage.setItem('geegee:locale', 'en');
+  }, theme);
   await loadSample(page);
   await page.screenshot({ path: `docs/screenshots/desktop-${theme}.png` });
   await page.close();
 }
 const phone = await browser.newPage({ ...devices['Pixel 7'], colorScheme: 'light' });
-await phone.addInitScript(() => localStorage.setItem('geegee:theme', 'light'));
+await phone.addInitScript(() => {
+  localStorage.setItem('geegee:theme', 'light');
+  localStorage.setItem('geegee:locale', 'en');
+});
 await loadSample(phone);
 await phone
   .getByRole('navigation', { name: 'Workspace sections' })

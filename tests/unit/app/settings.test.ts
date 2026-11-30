@@ -1,10 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { matchingPreset, PRESET_IDS, PRESET_WEIGHTS } from '@/lib/settings/presets';
+import { isRankingActive } from '@/engine';
 import { DEFAULT_SETTINGS, toEngineInputs, type ScheduleSettings } from '@/lib/settings/settings';
 
 const with_ = (patch: Partial<ScheduleSettings>) => toEngineInputs({ ...DEFAULT_SETTINGS, ...patch });
 
 describe('toEngineInputs', () => {
+  it('assumes nothing by default: no requirements, no preferences, nothing to rank by', () => {
+    const { constraints, preferences } = with_({});
+    expect(constraints).toEqual({
+      excludedSectionIds: [],
+      blockedTimes: [],
+      requiredDaysOff: [],
+      earliestStart: null,
+      latestEnd: null,
+      availabilityMode: 'allow-waitlist',
+    });
+    expect(isRankingActive(preferences)).toBe(false);
+  });
+
   it('maps a time target to a preference or a requirement, never both', () => {
     const prefer = with_({ startTime: { minutes: 600, strictness: 'prefer' } });
     expect(prefer.preferences.preferredStart).toBe(600);
@@ -24,41 +37,29 @@ describe('toEngineInputs', () => {
     expect(with_({ daysOff: { days: [4], strictness: 'prefer' } }).preferences.preferredDaysOff).toEqual([4]);
   });
 
-  it('expresses "any" language and format as null, never as an empty list', () => {
-    const any = with_({});
-    expect(any.constraints.languages).toBeNull();
-    expect(any.constraints.deliveryModes).toBeNull();
-    expect(with_({ language: 'fr' }).constraints.languages).toEqual(['fr']);
-    expect(with_({ delivery: { mode: 'online', strictness: 'require' } }).constraints.deliveryModes).toEqual([
-      'online',
+  it('passes goals through unchanged', () => {
+    const goals = { fewerDays: true, compactDays: false };
+    expect(with_({ goals }).preferences.goals).toEqual(goals);
+  });
+
+  it('turns section choices into removed (a requirement) and preferred (a preference)', () => {
+    const { constraints, preferences } = toEngineInputs(DEFAULT_SETTINGS, [
+      { 'CSI2110-A01': 'removed', 'CSI2110-A00': 'preferred' },
+      { 'MAT1341-B00': 'preferred', 'MAT1341-A00': 'removed' },
+      {},
     ]);
-    expect(with_({ delivery: { mode: 'online', strictness: 'prefer' } }).preferences.preferredDelivery).toBe(
-      'online',
-    );
+    expect(constraints.excludedSectionIds).toEqual(['CSI2110-A01', 'MAT1341-A00']);
+    expect(preferences.preferredSectionIds).toEqual(['CSI2110-A00', 'MAT1341-B00']);
   });
 
-  it('splits instructor stances into prefer, avoid and hard exclusion', () => {
-    const { constraints, preferences } = with_({ instructors: { a: 'prefer', b: 'avoid', c: 'exclude' } });
-    expect(preferences.preferredInstructorIds).toEqual(['a']);
-    expect(preferences.avoidedInstructorIds).toEqual(['b']);
-    expect(constraints.excludedInstructorIds).toEqual(['c']);
-  });
-
-  it('drops private blocked-time labels before reaching the engine', () => {
+  it('expands a multi-day unavailable time into one block per day, without its private reason', () => {
     const { constraints } = with_({
-      blockedTimes: [{ id: 'x', day: 1, start: 600, end: 700, label: 'Therapy' }],
+      blockedTimes: [{ id: 'x', days: [0, 2, 4], start: 1020, end: 1260, label: 'Work' }],
     });
-    expect(constraints.blockedTimes).toEqual([{ day: 1, start: 600, end: 700 }]);
-  });
-
-  it('turns lunch off by passing null', () => {
-    expect(with_({ lunch: { ...DEFAULT_SETTINGS.lunch, enabled: false } }).preferences.lunch).toBeNull();
-  });
-});
-
-describe('presets', () => {
-  it('recognizes every preset and reports custom weights as no preset', () => {
-    for (const id of PRESET_IDS) expect(matchingPreset(PRESET_WEIGHTS[id])).toBe(id);
-    expect(matchingPreset({ ...PRESET_WEIGHTS.balanced, gaps: 1 })).toBeNull();
+    expect(constraints.blockedTimes).toEqual([
+      { day: 0, start: 1020, end: 1260 },
+      { day: 2, start: 1020, end: 1260 },
+      { day: 4, start: 1020, end: 1260 },
+    ]);
   });
 });

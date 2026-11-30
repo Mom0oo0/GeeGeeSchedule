@@ -9,18 +9,18 @@ test.describe('mobile workspace @mobile', () => {
 
     await page.getByRole('button', { name: /Second-year Computer Science 5 courses/ }).click();
     await nav.getByRole('button', { name: 'Schedule' }).click();
-    await expect(page.getByRole('heading', { name: /Schedule 1 of \d+/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Schedule 1', exact: true })).toBeVisible();
 
     // Tapping a class opens a bottom sheet with section details.
     await timetableBlocks(page, 'CSI 2110').first().click();
     const sheet = page.getByRole('dialog');
     await expect(sheet).toBeVisible();
-    await expect(sheet.getByRole('button', { name: 'Lock section' })).toBeVisible();
+    await expect(sheet.getByRole('radio', { name: 'Include' })).toBeChecked();
     await sheet.getByRole('button', { name: 'Close' }).click();
 
     await nav.getByRole('button', { name: 'Options' }).click();
-    await page.getByRole('list', { name: 'Ranked schedules' }).getByRole('button').nth(1).click();
-    await expect(page.getByRole('heading', { name: /Schedule 2 of \d+/ })).toBeVisible();
+    await page.getByRole('list', { name: 'All schedules' }).getByRole('button').nth(1).click();
+    await expect(page.getByRole('heading', { name: 'Schedule 2', exact: true })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 

@@ -22,14 +22,7 @@ export function useScheduleSolver(): BuiltProblem | null {
   const clientRef = useRef<SolverClient | null>(null);
 
   const built = useMemo(
-    () =>
-      term
-        ? buildProblem(
-            term,
-            selected.map((c) => c.code),
-            settings,
-          )
-        : null,
+    () => (term ? buildProblem(term, selected, settings) : null),
     [term, selected, settings],
   );
 

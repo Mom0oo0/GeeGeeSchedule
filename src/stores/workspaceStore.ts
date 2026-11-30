@@ -1,11 +1,10 @@
 import { create } from 'zustand';
-import type { DayOfWeek, MetricWeights } from '@/engine';
-import { matchingPreset, PRESET_WEIGHTS, type PresetId } from '@/lib/settings/presets';
+import type { DayOfWeek, RankingGoals } from '@/engine';
 import {
   DEFAULT_SETTINGS,
   type BlockedTime,
-  type InstructorStance,
   type ScheduleSettings,
+  type SectionChoice,
 } from '@/lib/settings/settings';
 import {
   COURSE_COLOR_COUNT,
@@ -16,7 +15,7 @@ import {
   type SelectedCourse,
 } from './persistence';
 
-/** The student's intent: which term, which courses, and every setting. Persisted locally. */
+/** The student's intent: which term, which courses and sections, and every setting. Persisted locally. */
 export interface WorkspaceState {
   readonly termId: string | null;
   readonly selections: Readonly<Record<string, readonly SelectedCourse[]>>;
@@ -29,14 +28,11 @@ export interface WorkspaceActions {
   addCourse: (code: string) => boolean;
   removeCourse: (code: string) => void;
   replaceCourses: (codes: readonly string[]) => void;
+  /** `null` puts the section back to plain "included". */
+  setSectionChoice: (courseCode: string, sectionId: string, choice: SectionChoice | null) => void;
   patchSettings: (patch: Partial<ScheduleSettings>) => void;
-  setWeight: (metric: keyof MetricWeights, weight: number) => void;
-  applyPreset: (preset: PresetId) => void;
+  toggleGoal: (goal: keyof RankingGoals) => void;
   toggleDayOff: (day: DayOfWeek) => void;
-  /** Locks a section and unlocks its alternatives in the same component (they cannot coexist). */
-  toggleLock: (sectionId: string, alternativeIds: readonly string[]) => void;
-  toggleExclude: (sectionId: string) => void;
-  setInstructorStance: (instructorId: string, stance: InstructorStance | null) => void;
   addBlockedTime: (block: Omit<BlockedTime, 'id'>) => void;
   removeBlockedTime: (id: string) => void;
   resetSettings: () => void;
@@ -62,10 +58,6 @@ export function selectedCoursesOf(state: WorkspaceState): readonly SelectedCours
   return state.termId === null ? NO_COURSES : (state.selections[state.termId] ?? NO_COURSES);
 }
 
-export function activePreset(state: WorkspaceState): PresetId | null {
-  return matchingPreset(state.settings.weights);
-}
-
 let blockCounter = 0;
 const newBlockId = () => `b${Date.now().toString(36)}${(blockCounter++).toString(36)}`;
 
@@ -86,7 +78,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get) => {
     addCourse: (code) => {
       const current = selectedCoursesOf(get());
       if (current.some((c) => c.code === code) || current.length >= MAX_SELECTED_COURSES) return false;
-      updateSelection((courses) => [...courses, { code, colorIndex: nextColor(courses) }]);
+      updateSelection((courses) => [...courses, { code, colorIndex: nextColor(courses), sections: {} }]);
       return true;
     },
 
@@ -95,44 +87,28 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get) => {
     replaceCourses: (codes) =>
       updateSelection(() => {
         const unique = [...new Set(codes)].slice(0, MAX_SELECTED_COURSES);
-        return unique.map((code, i) => ({ code, colorIndex: i % COURSE_COLOR_COUNT }));
+        return unique.map((code, i) => ({ code, colorIndex: i % COURSE_COLOR_COUNT, sections: {} }));
       }),
+
+    setSectionChoice: (courseCode, sectionId, choice) =>
+      updateSelection((courses) =>
+        courses.map((course) => {
+          if (course.code !== courseCode) return course;
+          const rest = Object.fromEntries(Object.entries(course.sections).filter(([id]) => id !== sectionId));
+          return { ...course, sections: choice === null ? rest : { ...rest, [sectionId]: choice } };
+        }),
+      ),
 
     patchSettings: patch,
 
-    setWeight: (metric, weight) => patch({ weights: { ...get().settings.weights, [metric]: weight } }),
-
-    applyPreset: (preset) => patch({ weights: PRESET_WEIGHTS[preset] }),
+    toggleGoal: (goal) => {
+      const { goals } = get().settings;
+      patch({ goals: { ...goals, [goal]: !goals[goal] } });
+    },
 
     toggleDayOff: (day) => {
       const { daysOff } = get().settings;
       patch({ daysOff: { ...daysOff, days: toggle(daysOff.days, day).sort() } });
-    },
-
-    toggleLock: (sectionId, alternativeIds) => {
-      const { lockedSectionIds, excludedSectionIds } = get().settings;
-      const isLocked = lockedSectionIds.includes(sectionId);
-      patch({
-        lockedSectionIds: isLocked
-          ? lockedSectionIds.filter((id) => id !== sectionId)
-          : [...lockedSectionIds.filter((id) => !alternativeIds.includes(id)), sectionId],
-        excludedSectionIds: excludedSectionIds.filter((id) => id !== sectionId),
-      });
-    },
-
-    toggleExclude: (sectionId) => {
-      const { lockedSectionIds, excludedSectionIds } = get().settings;
-      patch({
-        excludedSectionIds: toggle(excludedSectionIds, sectionId),
-        lockedSectionIds: lockedSectionIds.filter((id) => id !== sectionId),
-      });
-    },
-
-    setInstructorStance: (instructorId, stance) => {
-      const rest = Object.fromEntries(
-        Object.entries(get().settings.instructors).filter(([id]) => id !== instructorId),
-      );
-      patch({ instructors: stance === null ? rest : { ...rest, [instructorId]: stance } });
     },
 
     addBlockedTime: (block) =>
@@ -145,7 +121,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get) => {
   };
 });
 
-/** Persist on change, coalesced so dragging a slider doesn't write on every frame. */
+/** Persist on change, coalesced so a burst of edits is written once. */
 const SAVE_DELAY_MS = 250;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 useWorkspaceStore.subscribe((state) => {

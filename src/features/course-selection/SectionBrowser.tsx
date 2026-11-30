@@ -1,12 +1,14 @@
-import { Ban, Lock, LockOpen, TriangleAlert, Undo2 } from 'lucide-react';
-import type { Component, Course, Instructor, Section, Term } from '@/engine';
-import { Button } from '@/components/ui/button';
+import { Star, TriangleAlert } from 'lucide-react';
+import { ToggleGroup } from 'radix-ui';
+import type { Course, Instructor, Section, Term } from '@/engine';
 import { AvailabilityBadge } from '@/features/availability/AvailabilityBadge';
 import { useI18n, type MessageKey } from '@/i18n';
 import { cn } from '@/lib/cn';
+import type { SectionChoice } from '@/lib/settings/settings';
 import { useWorkspaceStore } from '@/stores/workspaceStore';
 import { InstructorLine } from './InstructorLine';
 import { MeetingList } from './MeetingList';
+import { useSectionChoice, type ChoiceValue } from './useSectionChoice';
 
 const LANGUAGE_KEY: Record<Section['language'], MessageKey> = {
   en: 'courses.languageEn',
@@ -19,93 +21,96 @@ const DELIVERY_KEY: Record<Section['delivery'], MessageKey> = {
   hybrid: 'sections.hybrid',
 };
 
-export function SectionActions({ section, component }: { section: Section; component: Component }) {
+const CHOICES: readonly ChoiceValue[] = ['included', 'preferred', 'removed'];
+
+/**
+ * The one decision a student makes about a section: use it like any other, rank schedules with it
+ * first, or never use it. Three exclusive states, so it is a single control rather than two toggles.
+ */
+export function SectionChoiceControl({ courseCode, section }: { courseCode: string; section: Section }) {
   const { t } = useI18n();
-  const locked = useWorkspaceStore((s) => s.settings.lockedSectionIds.includes(section.id));
-  const excluded = useWorkspaceStore((s) => s.settings.excludedSectionIds.includes(section.id));
-  const toggleLock = useWorkspaceStore((s) => s.toggleLock);
-  const toggleExclude = useWorkspaceStore((s) => s.toggleExclude);
-  const alternatives = component.sections.map((s) => s.id).filter((id) => id !== section.id);
+  const value = useSectionChoice(courseCode, section.id);
+  const setChoice = useWorkspaceStore((s) => s.setSectionChoice);
 
   return (
-    <div className="flex gap-1">
-      <Button
-        size="sm"
-        variant={locked ? 'subtle' : 'ghost'}
-        aria-pressed={locked}
-        onClick={() => toggleLock(section.id, alternatives)}
-        className={cn(locked && 'text-accent-text')}
-      >
-        {locked ? <Lock aria-hidden /> : <LockOpen aria-hidden />}
-        {locked ? t('sections.unlock') : t('sections.lock')}
-      </Button>
-      <Button size="sm" variant="ghost" aria-pressed={excluded} onClick={() => toggleExclude(section.id)}>
-        {excluded ? <Undo2 aria-hidden /> : <Ban aria-hidden />}
-        {excluded ? t('sections.include') : t('sections.exclude')}
-      </Button>
-    </div>
+    <ToggleGroup.Root
+      type="single"
+      value={value}
+      onValueChange={(next) => {
+        if (next) setChoice(courseCode, section.id, next === 'included' ? null : (next as SectionChoice));
+      }}
+      aria-label={t('sections.choiceLabel', { code: section.code })}
+      className="inline-flex w-full rounded-md bg-surface-2 p-0.5"
+    >
+      {CHOICES.map((choice) => (
+        <ToggleGroup.Item
+          key={choice}
+          value={choice}
+          className={cn(
+            'inline-flex h-6 flex-1 items-center justify-center gap-1 rounded-[5px] px-2 text-xs font-medium whitespace-nowrap text-ink-2 transition-colors hover:text-ink',
+            'data-[state=on]:bg-raised data-[state=on]:shadow-[0_1px_2px_rgb(0_0_0/0.1)]',
+            choice === 'preferred'
+              ? 'data-[state=on]:text-accent-text'
+              : choice === 'removed'
+                ? 'data-[state=on]:text-bad'
+                : 'data-[state=on]:text-ink',
+          )}
+        >
+          {choice === 'preferred' ? <Star aria-hidden className="size-3" /> : null}
+          {t(`sections.choice.${choice}`)}
+        </ToggleGroup.Item>
+      ))}
+    </ToggleGroup.Root>
   );
 }
 
 function SectionRow({
+  courseCode,
   section,
-  component,
   instructors,
   term,
 }: {
+  courseCode: string;
   section: Section;
-  component: Component;
   instructors: Readonly<Record<string, Instructor>>;
   term: Term | null;
 }) {
   const { t } = useI18n();
-  const locked = useWorkspaceStore((s) => s.settings.lockedSectionIds.includes(section.id));
-  const excluded = useWorkspaceStore((s) => s.settings.excludedSectionIds.includes(section.id));
+  const choice = useSectionChoice(courseCode, section.id);
+  const removed = choice === 'removed';
   const { reservedSeats, restrictions } = section.availability;
   const reserved = (reservedSeats !== null && reservedSeats > 0) || restrictions.length > 0;
 
   return (
-    <li
-      className={cn(
-        'flex flex-col gap-1.5 border-t border-line py-2 first:border-t-0',
-        excluded && 'opacity-60',
-      )}
-    >
-      <div className="flex items-baseline justify-between gap-2">
-        <div className="flex items-baseline gap-2">
-          <span className={cn('tabular font-condensed font-semibold text-ink', excluded && 'line-through')}>
-            {section.code}
-          </span>
-          <span className="text-xs text-ink-3">
-            {t(LANGUAGE_KEY[section.language])}, {t(DELIVERY_KEY[section.delivery])}
-          </span>
-          {locked ? (
-            <span className="inline-flex items-center gap-0.5 text-2xs font-medium text-accent-text">
-              <Lock aria-hidden className="size-3" />
-              {t('sections.locked')}
+    <li className="flex flex-col gap-2 border-t border-line py-2.5 first:border-t-0">
+      <div className={cn('flex flex-col gap-1.5', removed && 'opacity-55')}>
+        <div className="flex items-baseline justify-between gap-2">
+          <div className="flex min-w-0 items-baseline gap-2">
+            <span className={cn('tabular font-condensed font-semibold text-ink', removed && 'line-through')}>
+              {section.code}
             </span>
-          ) : null}
-          {excluded ? (
-            <span className="text-2xs font-medium text-ink-3">{t('sections.excluded')}</span>
-          ) : null}
+            <span className="truncate text-xs text-ink-3">
+              {t(LANGUAGE_KEY[section.language])}, {t(DELIVERY_KEY[section.delivery])}
+            </span>
+          </div>
+          <AvailabilityBadge availability={section.availability} />
         </div>
-        <AvailabilityBadge availability={section.availability} />
+        {reserved ? (
+          <p className="flex items-start gap-1 text-2xs text-warn">
+            <TriangleAlert aria-hidden className="mt-px size-3 shrink-0" />
+            {t('availability.reservedWarning')}
+          </p>
+        ) : null}
+        <MeetingList meetings={section.meetings} term={term} />
+        {section.instructorIds.length === 0 ? (
+          <p className="text-xs text-ink-3">{t('sections.noInstructor')}</p>
+        ) : (
+          section.instructorIds.map((id) => (
+            <InstructorLine key={id} instructorId={id} instructor={instructors[id]} />
+          ))
+        )}
       </div>
-      {reserved ? (
-        <p className="flex items-start gap-1 text-2xs text-warn">
-          <TriangleAlert aria-hidden className="mt-px size-3 shrink-0" />
-          {t('availability.reservedWarning')}
-        </p>
-      ) : null}
-      <MeetingList meetings={section.meetings} term={term} />
-      {section.instructorIds.length === 0 ? (
-        <p className="text-xs text-ink-3">{t('sections.noInstructor')}</p>
-      ) : (
-        section.instructorIds.map((id) => (
-          <InstructorLine key={id} instructorId={id} instructor={instructors[id]} />
-        ))
-      )}
-      <SectionActions section={section} component={component} />
+      <SectionChoiceControl courseCode={courseCode} section={section} />
     </li>
   );
 }
@@ -123,7 +128,7 @@ export function SectionBrowser({
   const { t } = useI18n();
   return (
     <div className="flex flex-col gap-3 pt-2">
-      <p className="text-xs text-ink-3">{t('sections.lockHint')}</p>
+      <p className="text-xs text-ink-3">{t('sections.hint')}</p>
       {course.sectionGroups.map((group) => (
         <section key={group.id} aria-label={t('sections.group', { id: group.id })}>
           <h4 className="mb-1 text-xs font-semibold text-ink-2">{t('sections.group', { id: group.id })}</h4>
@@ -134,8 +139,8 @@ export function SectionBrowser({
                 {component.sections.map((section) => (
                   <SectionRow
                     key={section.id}
+                    courseCode={course.code}
                     section={section}
-                    component={component}
                     instructors={instructors}
                     term={term}
                   />

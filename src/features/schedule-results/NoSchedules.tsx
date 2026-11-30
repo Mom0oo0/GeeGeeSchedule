@@ -11,16 +11,6 @@ export function NoSchedules({ diagnostics }: { diagnostics: Diagnostics }) {
   const { t, tn } = useI18n();
   const items: string[] = [];
 
-  for (const lock of diagnostics.lockConflicts) {
-    const section = lock.sectionId;
-    if (lock.reason === 'sameComponent') items.push(t('noSchedules.lock.sameComponent', { section }));
-    else if (lock.reason === 'differentGroups')
-      items.push(
-        t('noSchedules.lock.differentGroups', { section, course: formatCourseCode(lock.courseCode) }),
-      );
-    else
-      items.push(t('noSchedules.lock.reason', { section, reason: t(`noSchedules.reasons.${lock.reason}`) }));
-  }
   for (const code of diagnostics.optionLimitExceeded)
     items.push(t('noSchedules.tooMany', { code: formatCourseCode(code) }));
 
@@ -33,7 +23,6 @@ export function NoSchedules({ diagnostics }: { diagnostics: Diagnostics }) {
           tn('noSchedules.rejected', count, { reason: t(`noSchedules.reasons.${reason}`) }),
         );
       if (c.internalConflictOptions > 0) reasons.push(t('noSchedules.internalConflicts'));
-      if (c.lockMismatchOptions > 0) reasons.push(t('noSchedules.lockMismatch'));
       for (const comp of c.emptiedComponents) {
         const [group, kind] = comp.split(' ');
         reasons.push(
@@ -48,13 +37,6 @@ export function NoSchedules({ diagnostics }: { diagnostics: Diagnostics }) {
 
   for (const [a, b] of diagnostics.incompatiblePairs) {
     items.push(t('noSchedules.pair', { a: formatCourseCode(a), b: formatCourseCode(b) }));
-  }
-  if (diagnostics.waitlistedOnlyCourses.length > 0) {
-    items.push(
-      t('noSchedules.waitlisted', {
-        courses: diagnostics.waitlistedOnlyCourses.map(formatCourseCode).join(', '),
-      }),
-    );
   }
   const nothingSpecific = items.length === 0 && courseBlocks.length === 0;
   // Courses that still have options but lost sections: the context behind pair conflicts.

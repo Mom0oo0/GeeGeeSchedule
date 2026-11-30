@@ -2,14 +2,15 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useId, useState, type SyntheticEvent } from 'react';
 import { ALL_DAYS, toMinutes, type DayOfWeek } from '@/engine';
 import { Button } from '@/components/ui/button';
-import { NativeSelect, TextInput } from '@/components/ui/field';
+import { TextInput } from '@/components/ui/field';
 import { useI18n } from '@/i18n';
 import { useWorkspaceStore } from '@/stores/workspaceStore';
-import { TimeSelect } from './fields';
+import { DayToggles, TimeSelect } from './fields';
 
 /**
- * Accessible form-based editor for unavailable times (hard constraint). A drag-to-block calendar
- * is planned; this form remains its keyboard and screen-reader alternative.
+ * Accessible form-based editor for unavailable times (hard constraint). One entry can cover several
+ * days, so "work, Monday to Friday evenings" is added once. A drag-to-block calendar is planned;
+ * this form remains its keyboard and screen-reader alternative.
  */
 export function BlockedTimesField() {
   const { t, dayName, formatTime } = useI18n();
@@ -17,20 +18,37 @@ export function BlockedTimesField() {
   const add = useWorkspaceStore((s) => s.addBlockedTime);
   const remove = useWorkspaceStore((s) => s.removeBlockedTime);
   const [adding, setAdding] = useState(false);
-  const [day, setDay] = useState<DayOfWeek>(0);
+  const [days, setDays] = useState<readonly DayOfWeek[]>([]);
   const [start, setStart] = useState(toMinutes(12));
-  const [end, setEnd] = useState(toMinutes(14));
+  const [end, setEnd] = useState(toMinutes(13));
   const [label, setLabel] = useState('');
+  const [submitted, setSubmitted] = useState(false);
   const id = useId();
-  const invalid = end <= start;
+  const invalidTime = end <= start;
+  const noDay = days.length === 0;
+
+  const toggleDay = (day: DayOfWeek) =>
+    setDays((current) =>
+      current.includes(day) ? current.filter((d) => d !== day) : [...current, day].sort((a, b) => a - b),
+    );
+
+  const close = () => {
+    setAdding(false);
+    setSubmitted(false);
+    setDays([]);
+    setLabel('');
+  };
 
   const submit = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (invalid) return;
-    add({ day, start, end, label: label.trim().slice(0, 80) });
-    setAdding(false);
-    setLabel('');
+    setSubmitted(true);
+    if (invalidTime || noDay) return;
+    add({ days, start, end, label: label.trim().slice(0, 80) });
+    close();
   };
+
+  const dayList = (list: readonly DayOfWeek[], width: 'short' | 'long') =>
+    list.map((d) => dayName(d, width)).join(', ');
 
   return (
     <div className="flex flex-col gap-2">
@@ -40,24 +58,26 @@ export function BlockedTimesField() {
       {blocked.length > 0 ? (
         <ul className="flex flex-col gap-1">
           {[...blocked]
-            .sort((a, b) => a.day - b.day || a.start - b.start)
+            .sort((a, b) => (a.days[0] ?? 0) - (b.days[0] ?? 0) || a.start - b.start)
             .map((b) => (
               <li
                 key={b.id}
-                className="hatched flex items-center gap-2 rounded-md border border-line py-1 pr-1 pl-2.5"
+                className="hatched flex items-center gap-2 rounded-md border border-line py-1.5 pr-1 pl-2.5"
               >
                 <span className="min-w-0 flex-1 text-sm">
-                  <span className="font-medium text-ink">{dayName(b.day, 'short')}</span>{' '}
-                  <span className="tabular text-ink-2">
+                  {b.label ? <span className="block truncate font-medium text-ink">{b.label}</span> : null}
+                  <span className={b.label ? 'text-xs text-ink-2' : 'font-medium text-ink'}>
+                    {dayList(b.days, 'short')}
+                  </span>{' '}
+                  <span className={b.label ? 'tabular text-xs text-ink-2' : 'tabular text-ink-2'}>
                     {formatTime(b.start)} – {formatTime(b.end)}
                   </span>
-                  {b.label ? <span className="ml-1.5 truncate text-xs text-ink-3">{b.label}</span> : null}
                 </span>
                 <Button
                   variant="ghost"
                   size="icon-sm"
                   aria-label={t('preferences.blockedRemove', {
-                    day: dayName(b.day),
+                    days: dayList(b.days, 'long'),
                     start: formatTime(b.start),
                     end: formatTime(b.end),
                   })}
@@ -73,19 +93,13 @@ export function BlockedTimesField() {
       {adding ? (
         <form
           onSubmit={submit}
-          className="flex flex-col gap-2 rounded-md border border-line bg-surface-2 p-2.5"
+          className="flex flex-col gap-2.5 rounded-md border border-line bg-surface-2 p-2.5"
         >
-          <div className="grid grid-cols-3 gap-2">
-            <label className="flex flex-col gap-1 text-xs text-ink-2">
-              {t('preferences.blockedDay')}
-              <NativeSelect value={day} onChange={(e) => setDay(Number(e.target.value) as DayOfWeek)}>
-                {ALL_DAYS.map((d) => (
-                  <option key={d} value={d}>
-                    {dayName(d)}
-                  </option>
-                ))}
-              </NativeSelect>
-            </label>
+          <fieldset className="flex flex-col gap-1">
+            <legend className="mb-1 text-xs text-ink-2">{t('preferences.blockedDays')}</legend>
+            <DayToggles selected={days} onToggle={toggleDay} days={ALL_DAYS} />
+          </fieldset>
+          <div className="grid grid-cols-2 gap-2">
             <label className="flex flex-col gap-1 text-xs text-ink-2">
               {t('preferences.blockedStart')}
               <TimeSelect value={start} onChange={setStart} />
@@ -105,16 +119,20 @@ export function BlockedTimesField() {
               onChange={(e) => setLabel(e.target.value)}
             />
           </label>
-          {invalid ? (
+          {invalidTime ? (
             <p role="alert" className="text-xs text-bad">
               {t('preferences.blockedInvalid')}
             </p>
+          ) : submitted && noDay ? (
+            <p role="alert" className="text-xs text-bad">
+              {t('preferences.blockedNoDay')}
+            </p>
           ) : null}
           <div className="flex justify-end gap-2">
-            <Button size="sm" variant="ghost" onClick={() => setAdding(false)}>
-              {t('timetable.close')}
+            <Button size="sm" variant="ghost" onClick={close}>
+              {t('preferences.blockedCancel')}
             </Button>
-            <Button size="sm" variant="primary" type="submit" disabled={invalid}>
+            <Button size="sm" variant="primary" type="submit" disabled={invalidTime}>
               {t('preferences.blockedSave')}
             </Button>
           </div>

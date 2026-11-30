@@ -1,9 +1,9 @@
 import { useShallow } from 'zustand/react/shallow';
+import type { RankedSchedule, Schedule, SolveResult } from '@/engine';
 import { useCatalogStore, type LoadedTerm, type LoadState } from './catalogStore';
-import { latestResult, useResultsStore } from './resultsStore';
-import { selectedCoursesOf, useWorkspaceStore } from './workspaceStore';
 import type { SelectedCourse } from './persistence';
-import type { Schedule, SolveResult } from '@/engine';
+import { latestResult, useResultsStore, type ScheduleList, type ScheduleSelection } from './resultsStore';
+import { selectedCoursesOf, useWorkspaceStore } from './workspaceStore';
 
 /** Shared so selectors return a stable reference (a fresh object would re-render forever). */
 const IDLE: LoadState<LoadedTerm> = { status: 'idle' };
@@ -26,12 +26,56 @@ export function useLatestResult(): SolveResult | null {
   return useResultsStore((s) => latestResult(s.solver));
 }
 
-/** The schedule being viewed: the selected key if still ranked, otherwise the best one. */
-export function useCurrentSchedule(): { schedule: Schedule | null; index: number; total: number } {
+export interface CurrentSchedule {
+  readonly schedule: Schedule | null;
+  /** The list being browsed and the schedule's position in it. */
+  readonly list: ScheduleList;
+  readonly index: number;
+  readonly listLength: number;
+  /** Set when the schedule is one of the ranked top picks, whichever list it was opened from. */
+  readonly ranked: { readonly rank: number; readonly entry: RankedSchedule } | null;
+}
+
+/**
+ * Resolves the viewed schedule against a result. Falls back to the other list if the schedule left
+ * the one it was opened from, and to the first top pick (or schedule 1) if it is gone entirely.
+ */
+export function currentScheduleOf(
+  result: SolveResult | null,
+  selected: ScheduleSelection | null,
+): CurrentSchedule {
+  const lists: Record<ScheduleList, readonly Schedule[]> = {
+    ranked: result?.ranked ?? [],
+    all: result?.schedules ?? [],
+  };
+  const fallback: ScheduleList = lists.ranked.length > 0 ? 'ranked' : 'all';
+  let list = fallback;
+  let index = 0;
+  if (selected) {
+    const order: ScheduleList[] = selected.list === 'ranked' ? ['ranked', 'all'] : ['all', 'ranked'];
+    for (const candidate of order) {
+      const found = lists[candidate].findIndex((s) => s.key === selected.key);
+      if (found !== -1) {
+        list = candidate;
+        index = found;
+        break;
+      }
+    }
+  }
+  const schedule = lists[list][index] ?? null;
+  const rank = schedule ? (result?.ranked.findIndex((s) => s.key === schedule.key) ?? -1) : -1;
+  const entry = rank === -1 ? undefined : result?.ranked[rank];
+  return {
+    schedule,
+    list,
+    index,
+    listLength: lists[list].length,
+    ranked: entry ? { rank: rank + 1, entry } : null,
+  };
+}
+
+export function useCurrentSchedule(): CurrentSchedule {
   const result = useLatestResult();
-  const selectedKey = useResultsStore((s) => s.selectedKey);
-  const schedules = result?.schedules ?? [];
-  const found = schedules.findIndex((s) => s.key === selectedKey);
-  const index = found === -1 ? 0 : found;
-  return { schedule: schedules[index] ?? null, index, total: schedules.length };
+  const selected = useResultsStore((s) => s.selected);
+  return currentScheduleOf(result, selected);
 }

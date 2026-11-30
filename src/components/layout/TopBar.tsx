@@ -5,6 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useTheme } from '@/hooks/useTheme';
 import { useI18n } from '@/i18n';
 import { useCatalogStore } from '@/stores/catalogStore';
+import { useLocaleStore } from '@/stores/localeStore';
 import { useWorkspaceStore } from '@/stores/workspaceStore';
 import { LogoMark } from './Logo';
 
@@ -31,7 +32,8 @@ function DataNotice() {
 }
 
 export function TopBar() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const setLocale = useLocaleStore((s) => s.setLocale);
   const { theme, toggle } = useTheme();
   const manifest = useCatalogStore((s) => s.manifest);
   const termId = useWorkspaceStore((s) => s.termId);
@@ -64,6 +66,17 @@ export function TopBar() {
       </label>
       <div className="ml-auto flex shrink-0 items-center gap-1">
         <DataNotice />
+        {/* Labelled in the language it switches to, as on bilingual Canadian sites. */}
+        <Button
+          variant="ghost"
+          size="icon"
+          lang={locale === 'en' ? 'fr' : 'en'}
+          onClick={() => setLocale(locale === 'en' ? 'fr' : 'en')}
+          className="text-xs font-semibold tracking-wide"
+        >
+          <span aria-hidden>{t('topBar.otherLanguage')}</span>
+          <span className="sr-only">{t('topBar.otherLanguageLabel')}</span>
+        </Button>
         <Button
           variant="ghost"
           size="icon"

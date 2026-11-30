@@ -1,10 +1,12 @@
 import { LoaderCircle, RotateCw } from 'lucide-react';
+import { useEffect } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
 import { Button } from '@/components/ui/button';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useScheduleSolver } from '@/features/schedule-results/useScheduleSolver';
 import { I18nProvider, useI18n } from '@/i18n';
 import { useCatalogStore } from '@/stores/catalogStore';
+import { useLocaleStore } from '@/stores/localeStore';
 import { useTermState } from '@/stores/selectors';
 import { useWorkspaceStore } from '@/stores/workspaceStore';
 import { useBootstrap } from './useBootstrap';
@@ -70,8 +72,13 @@ function Root() {
 }
 
 export function App() {
+  const locale = useLocaleStore((s) => s.locale);
+  // Keeps the document language in step for screen readers, hyphenation and browser translation.
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
   return (
-    <I18nProvider locale="en">
+    <I18nProvider locale={locale}>
       <TooltipProvider delayDuration={300}>
         <Root />
       </TooltipProvider>

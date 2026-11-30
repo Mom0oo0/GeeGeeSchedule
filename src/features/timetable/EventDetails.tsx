@@ -1,18 +1,17 @@
 import { TriangleAlert } from 'lucide-react';
-import type { Component, Course, Instructor, Section, Term } from '@/engine';
+import type { Course, Instructor, Section, Term } from '@/engine';
 import { DialogTitle } from '@/components/ui/dialog';
 import { formatCourseCode } from '@/data/catalog/search';
 import { AvailabilityBadge } from '@/features/availability/AvailabilityBadge';
 import { InstructorLine } from '@/features/course-selection/InstructorLine';
 import { MeetingList } from '@/features/course-selection/MeetingList';
-import { SectionActions } from '@/features/course-selection/SectionBrowser';
+import { SectionChoiceControl } from '@/features/course-selection/SectionBrowser';
 import { useI18n } from '@/i18n';
 import { courseColorStyle } from '@/lib/courseColor';
 
 export interface EventDetailsData {
   readonly course: Course;
   readonly section: Section;
-  readonly component: Component;
   readonly colorIndex: number;
 }
 
@@ -31,7 +30,7 @@ export function EventDetails({
 }) {
   const Title = inDialog ? DialogTitle : 'h3';
   const { t, formatDateTime } = useI18n();
-  const { course, section, component, colorIndex } = data;
+  const { course, section, colorIndex } = data;
   const a = section.availability;
   const reserved = a.reservedSeats !== null && a.reservedSeats > 0;
 
@@ -84,7 +83,7 @@ export function EventDetails({
         </p>
       </div>
 
-      <SectionActions section={section} component={component} />
+      <SectionChoiceControl courseCode={course.code} section={section} />
     </div>
   );
 }

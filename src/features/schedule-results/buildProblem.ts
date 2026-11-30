@@ -1,9 +1,16 @@
-import type { Course, Instructor, ScheduleProblem } from '@/engine';
+import type { Course, ScheduleProblem } from '@/engine';
 import { toEngineInputs, type ScheduleSettings } from '@/lib/settings/settings';
 import type { LoadedTerm } from '@/stores/catalogStore';
+import type { SelectedCourse } from '@/stores/persistence';
 
-/** How many ranked schedules the solver keeps. Enough to browse; small enough to render instantly. */
-export const TOP_K = 30;
+/** How many schedules are ranked: enough to give a good starting point, few enough to read. */
+export const TOP_K = 20;
+
+/**
+ * How many schedules are listed in canonical order. Selections with more than this are still
+ * counted in full; the interface says how many there are and that only the first ones are listed.
+ */
+export const MAX_LISTED = 2000;
 
 export interface BuiltProblem {
   readonly problem: ScheduleProblem;
@@ -13,35 +20,35 @@ export interface BuiltProblem {
 
 export function buildProblem(
   term: LoadedTerm,
-  selectedCodes: readonly string[],
+  selected: readonly SelectedCourse[],
   settings: ScheduleSettings,
 ): BuiltProblem {
   const courses: Course[] = [];
   const missingCodes: string[] = [];
-  for (const code of selectedCodes) {
-    const course = term.coursesByCode.get(code);
-    if (course) courses.push(course);
-    else missingCodes.push(code);
-  }
-
-  // Only send instructors the problem references, keeping worker messages small.
-  const instructors: Record<string, Instructor> = {};
-  for (const course of courses) {
-    for (const group of course.sectionGroups) {
-      for (const component of group.components) {
-        for (const section of component.sections) {
-          for (const id of section.instructorIds) {
-            const instructor = term.instructorsById[id];
-            if (instructor) instructors[id] = instructor;
-          }
-        }
-      }
+  const present: SelectedCourse[] = [];
+  for (const entry of selected) {
+    const course = term.coursesByCode.get(entry.code);
+    if (course) {
+      courses.push(course);
+      present.push(entry);
+    } else {
+      missingCodes.push(entry.code);
     }
   }
 
-  const { constraints, preferences } = toEngineInputs(settings);
+  const { constraints, preferences } = toEngineInputs(
+    settings,
+    present.map((entry) => entry.sections),
+  );
   return {
-    problem: { term: term.dataset.term, courses, constraints, preferences, instructors, topK: TOP_K },
+    problem: {
+      term: term.dataset.term,
+      courses,
+      constraints,
+      preferences,
+      topK: TOP_K,
+      maxListed: MAX_LISTED,
+    },
     missingCodes,
   };
 }

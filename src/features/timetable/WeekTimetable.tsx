@@ -1,16 +1,16 @@
-import { Ban, CircleHelp, Hourglass, Lock } from 'lucide-react';
+import { Ban, CircleHelp, Hourglass, Star } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
 import type { DayOfWeek, Instructor, Term } from '@/engine';
 import { Dialog, SheetContent } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { formatCourseCode } from '@/data/catalog/search';
+import { useSectionChoice } from '@/features/course-selection/useSectionChoice';
 import type { ResolvedCourse } from '@/features/schedule-results/resolveSchedule';
 import { DESKTOP_QUERY, useMediaQuery } from '@/hooks/useMediaQuery';
 import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { courseColorStyle } from '@/lib/courseColor';
 import type { BlockedTime } from '@/lib/settings/settings';
-import { useWorkspaceStore } from '@/stores/workspaceStore';
 import { EventDetails } from './EventDetails';
 import { eventsOf, type TimetableEvent } from './events';
 import { assignLanes, gridRange } from './layout';
@@ -19,7 +19,7 @@ const STATUS_ICON = { waitlist: Hourglass, closed: Ban, unknown: CircleHelp, can
 
 function EventBlock({ event, compact }: { event: TimetableEvent; compact: boolean }) {
   const { t } = useI18n();
-  const locked = useWorkspaceStore((s) => s.settings.lockedSectionIds.includes(event.section.id));
+  const preferred = useSectionChoice(event.course.code, event.section.id) === 'preferred';
   const { meeting, section, course } = event;
   const duration = meeting.end - meeting.start;
   const status = section.availability.status;
@@ -34,7 +34,7 @@ function EventBlock({ event, compact }: { event: TimetableEvent; compact: boolea
 
   const icons = (
     <>
-      {locked ? <Lock aria-hidden className="size-3 shrink-0 opacity-70" /> : null}
+      {preferred ? <Star aria-hidden className="size-3 shrink-0 opacity-70" /> : null}
       {StatusIcon ? <StatusIcon aria-hidden className="size-3 shrink-0 opacity-80" /> : null}
     </>
   );
@@ -163,7 +163,14 @@ export function WeekTimetable({
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const [sheetEvent, setSheetEvent] = useState<TimetableEvent | null>(null);
   const events = useMemo(() => eventsOf(courses), [courses]);
-  const blocks = blockedTimes;
+  // One entry can cover several days; the grid draws one block per day.
+  const blocks = useMemo(
+    () =>
+      blockedTimes.flatMap((b) =>
+        b.days.map((day) => ({ id: `${b.id}-${day}`, day, start: b.start, end: b.end, label: b.label })),
+      ),
+    [blockedTimes],
+  );
   const range = useMemo(
     () =>
       gridRange(

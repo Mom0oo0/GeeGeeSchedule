@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { addCourse, expectNoSeriousA11yViolations, openApp, timetableBlocks } from './fixtures';
 
+const optionCount = /^(\d+ options?|No valid options)$/;
+
 test.describe('desktop workspace', () => {
   test('starts with an empty, labelled workspace and synthetic-data notice', async ({ page }) => {
     await openApp(page);
@@ -11,7 +13,7 @@ test.describe('desktop workspace', () => {
     await expectNoSeriousA11yViolations(page);
   });
 
-  test('searches forgivingly and generates a schedule', async ({ page }) => {
+  test('searches forgivingly and lists every schedule', async ({ page }) => {
     await openApp(page);
     // Lower case without a space must still find CSI 2110.
     await addCourse(page, 'csi2110', /CSI 2110/);
@@ -19,10 +21,11 @@ test.describe('desktop workspace', () => {
     await expect(
       page
         .getByRole('status')
-        .filter({ hasText: /Exact best/ })
+        .filter({ hasText: /Every schedule found/ })
         .first(),
     ).toBeVisible();
-    await expect(page.getByRole('heading', { name: /Schedule 1 of \d+/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Schedule 1', exact: true })).toBeVisible();
+    await expect(page.getByText(/^\d+ schedules? fits?$/).first()).toBeVisible();
 
     // Adding the same course twice is prevented.
     await page.getByRole('combobox', { name: 'Search courses' }).fill('CSI 2110');
@@ -32,38 +35,58 @@ test.describe('desktop workspace', () => {
     );
   });
 
-  test('loads a sample, browses ranked schedules and explains the score', async ({ page }) => {
+  test('lists all schedules by number, and ranks a top list only once a goal is chosen', async ({ page }) => {
     await openApp(page);
     await page.getByRole('button', { name: /Second-year Computer Science 5 courses/ }).click();
-    const ranked = page.getByRole('list', { name: 'Ranked schedules' }).getByRole('button');
-    await expect(ranked.first()).toHaveAttribute('aria-current', 'true');
-    const count = await ranked.count();
+
+    // Nothing is assumed about the student: no goal, no preference, so no ranking yet.
+    await expect(page.getByRole('heading', { name: 'No top picks yet' })).toBeVisible();
+    const all = page.getByRole('list', { name: 'All schedules' }).getByRole('button');
+    await expect(all.first()).toHaveAttribute('aria-current', 'true');
+    const count = await all.count();
     expect(count).toBeGreaterThan(1);
 
     await page.getByRole('button', { name: 'Next schedule' }).click();
-    await expect(page.getByRole('heading', { name: `Schedule 2 of ${count}` })).toBeVisible();
-    await expect(ranked.nth(1)).toHaveAttribute('aria-current', 'true');
+    await expect(page.getByRole('heading', { name: 'Schedule 2', exact: true })).toBeVisible();
+    await expect(all.nth(1)).toHaveAttribute('aria-current', 'true');
 
-    await page.getByRole('button', { name: /^Match \d+\. How well/ }).click();
-    await expect(page.getByText(/weighted average of how well each preference/)).toBeVisible();
+    await page.getByRole('tab', { name: 'Preferences' }).click();
+    await page.getByRole('button', { name: /^Fewer days/ }).click();
+    const ranked = page.getByRole('list', { name: 'Top schedules' }).getByRole('button');
+    await expect(ranked).toHaveCount(count);
+    await expect(page.getByText('Fewest days first.')).toBeVisible();
+    // Every schedule stays listed below the ranked ones.
+    await expect(all).toHaveCount(count);
+    await ranked.first().click();
+    await expect(page.getByText(`Top pick 1 of ${count}`)).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 
-  test('locks a section from the timetable and remembers it after reload', async ({ page }) => {
+  test('removes or prefers a section from the timetable and remembers it after reload', async ({ page }) => {
     await openApp(page);
     await addCourse(page, 'PHI 1101', /PHI 1101/);
-    const block = timetableBlocks(page, 'PHI 1101').first();
-    await block.click();
-    await page.getByRole('button', { name: 'Lock section' }).click();
-    await expect(page.getByRole('button', { name: 'Unlock section' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    const options = page.getByText(optionCount);
+    await expect(options).toBeVisible();
+    const before = await options.textContent();
+
+    // Every section starts as included.
+    await timetableBlocks(page, 'PHI 1101').first().click();
+    await expect(page.getByRole('radio', { name: 'Include' })).toBeChecked();
+    await page.getByRole('radio', { name: 'Remove' }).click();
     await page.keyboard.press('Escape');
-    await expect(page.getByText('1 option')).toBeVisible();
+    await expect(options).not.toHaveText(before ?? '');
+    const after = await options.textContent();
 
     await page.reload();
-    await expect(page.getByText('1 option')).toBeVisible();
+    await expect(page.getByText(optionCount)).toHaveText(after ?? '');
+
+    // Preferring a section is enough to produce a ranked list.
+    if (after !== 'No valid options') {
+      await timetableBlocks(page, 'PHI 1101').first().click();
+      await page.getByRole('radio', { name: 'Prefer' }).click();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('list', { name: 'Top schedules' })).toBeVisible();
+    }
   });
 
   test('explains why no schedule exists instead of showing nothing', async ({ page }) => {
@@ -76,27 +99,60 @@ test.describe('desktop workspace', () => {
     await expect(page.getByRole('heading', { name: 'No schedule fits every requirement' })).toBeVisible();
     await expect(page.getByText(/sections? removed: required days off/)).toBeVisible();
 
-    // Relaxing the requirement back to a preference restores schedules.
+    // Relaxing the requirement back to a preference restores schedules, and says what is not met.
     await page.getByRole('radio', { name: 'Prefer' }).first().click();
     await expect(timetableBlocks(page, 'ENG 1112').first()).toBeVisible();
+    await expect(page.getByText(/Not met:.*class on a day you wanted off/)).toBeVisible();
   });
 
-  test('open-only mode excludes waitlisted and closed sections', async ({ page }) => {
+  test('marks waitlisted schedules, and open-seats-only leaves none', async ({ page }) => {
     await openApp(page);
-    await page.getByRole('button', { name: /Second-year Computer Science 5 courses/ }).click();
+    await page.getByRole('button', { name: /Second-year Software Engineering 5 courses/ }).click();
+    const all = page.getByRole('list', { name: 'All schedules' });
+    // Waitlists are accepted by default: such schedules are listed and marked, not hidden.
+    await expect(all.getByText('Waitlist', { exact: true }).first()).toBeVisible();
+    const withWaitlists = await all.getByRole('button').count();
+
     await page.getByRole('tab', { name: 'Preferences' }).click();
-    await page.getByRole('radio', { name: 'Open only' }).click();
-    const timetable = page.getByRole('group', { name: 'Weekly timetable' });
+    await page.getByRole('radio', { name: 'Open seats only' }).click();
+    await expect(all.getByText('Waitlist', { exact: true })).toHaveCount(0);
+    expect(await all.getByRole('button').count()).toBeLessThan(withWaitlists);
+  });
+
+  test('adds one unavailable time for several days with a reason', async ({ page }) => {
+    await openApp(page);
+    await page.getByRole('tab', { name: 'Preferences' }).click();
+    await page.getByRole('button', { name: 'Add unavailable time' }).click();
+    const form = page.locator('form');
+
+    // A day is required.
+    await form.getByRole('button', { name: 'Add time' }).click();
+    await expect(page.getByRole('alert')).toHaveText('Choose at least one day.');
+
+    await form.getByRole('button', { name: 'Monday' }).click();
+    await form.getByRole('button', { name: 'Wednesday' }).click();
+    await form.getByLabel('Reason (optional)').fill('Work');
+    await form.getByRole('button', { name: 'Add time' }).click();
+
     await expect(
-      timetable.or(page.getByRole('heading', { name: 'No schedule fits every requirement' })).first(),
+      page.getByRole('button', { name: /Remove unavailable time on Monday, Wednesday/ }),
     ).toBeVisible();
-    // No waitlisted or closed status icon can appear in an open-only schedule.
-    await expect(
-      page
-        .getByText(/0 waitlisted/)
-        .or(page.getByRole('heading', { name: 'No schedule fits every requirement' }))
-        .first(),
-    ).toBeVisible();
+    // One entry, drawn once on each chosen day of the timetable.
+    await expect(page.getByRole('group', { name: 'Weekly timetable' }).getByText('Work')).toHaveCount(2);
+  });
+
+  test('switches the interface to French and remembers it', async ({ page }) => {
+    await openApp(page);
+    await page.getByRole('button', { name: 'Passer au français' }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+    await expect(page.getByRole('tab', { name: 'Préférences' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ajoutez vos cours' })).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+
+    await page.reload();
+    await expect(page.getByRole('tab', { name: 'Préférences' })).toBeVisible();
+    await page.getByRole('button', { name: 'Switch to English' }).click();
+    await expect(page.getByRole('tab', { name: 'Preferences' })).toBeVisible();
   });
 
   test('supports keyboard-only course entry', async ({ page }) => {
@@ -116,7 +172,13 @@ test.describe('desktop workspace', () => {
     await page.getByRole('button', { name: 'Switch to dark theme' }).click();
     await expect(page.locator('html')).toHaveClass(/dark/);
     await page.getByRole('button', { name: /Second-year Computer Science 5 courses/ }).click();
-    await expect(page.getByRole('list', { name: 'Ranked schedules' })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'All schedules' })).toBeVisible();
+    // Open a course so the section controls are part of the contrast check too.
+    await page
+      .getByRole('list', { name: 'Courses' })
+      .getByRole('button', { name: /^CSI 2110/ })
+      .click();
+    await expect(page.getByRole('radio', { name: 'Include' }).first()).toBeVisible();
     await expectNoSeriousA11yViolations(page);
     await page.reload();
     await expect(page.locator('html')).toHaveClass(/dark/);
@@ -134,10 +196,11 @@ test.describe('desktop workspace', () => {
     await expect(page.getByRole('combobox', { name: 'Search courses' })).toBeEnabled();
   });
 
-  test('discards corrupted saved data instead of crashing', async ({ page }) => {
-    await page.addInitScript(() =>
-      localStorage.setItem('geegee:workspace', '{"version":1,"settings":{"weights":"oops"}'),
-    );
+  test('discards corrupted or outdated saved data instead of crashing', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('geegee:workspace', '{"version":1,"settings":{"weights":"oops"}');
+      localStorage.setItem('geegee:locale', '<script>');
+    });
     await openApp(page);
     await expect(page.getByRole('heading', { name: 'Add your courses' })).toBeVisible();
   });

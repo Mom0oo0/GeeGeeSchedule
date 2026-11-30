@@ -10,17 +10,13 @@ export interface TimetableEvent extends EventDetailsData {
 export function eventsOf(courses: readonly ResolvedCourse[]): TimetableEvent[] {
   const events: TimetableEvent[] = [];
   for (const rc of courses) {
-    const group = rc.course.sectionGroups.find((g) => g.id === rc.groupId);
-    rc.sections.forEach((section, k) => {
-      const component = group?.components[k];
-      if (!component) return;
+    rc.sections.forEach((section) => {
       section.meetings.forEach((meeting, mi) => {
         if (meeting.type !== 'timed') return;
         events.push({
           id: `${section.id}#${mi}`,
           course: rc.course,
           section,
-          component,
           colorIndex: rc.colorIndex,
           meeting,
         });

@@ -3,60 +3,33 @@ import { Tabs } from 'radix-ui';
 import { useState, type ReactNode } from 'react';
 import { CoursesPanel } from '@/features/course-selection/CoursesPanel';
 import { PreferencesPanel } from '@/features/preferences/PreferencesPanel';
-import { ResultsList } from '@/features/schedule-results/ResultsList';
+import { ResultsPanel } from '@/features/schedule-results/ResultsPanel';
 import { ScheduleView } from '@/features/schedule-results/ScheduleView';
 import { SolverStatus } from '@/features/schedule-results/SolverStatus';
 import { DESKTOP_QUERY, useMediaQuery, WIDE_QUERY } from '@/hooks/useMediaQuery';
 import { useI18n, type MessageKey } from '@/i18n';
 import { cn } from '@/lib/cn';
-import { useResultsStore } from '@/stores/resultsStore';
-import { useLatestResult, useLoadedTerm, useSelectedCourses } from '@/stores/selectors';
+import { useLatestResult } from '@/stores/selectors';
 import { TopBar } from './TopBar';
 
-function Results({
-  orientation,
-  onSelect,
-}: {
-  orientation: 'vertical' | 'horizontal';
-  onSelect?: (key: string) => void;
-}) {
-  const term = useLoadedTerm();
-  const result = useLatestResult();
-  const selected = useSelectedCourses();
-  const selectedKey = useResultsStore((s) => s.selectedKey);
-  if (!term || !result || result.schedules.length === 0) return null;
-  return (
-    <ResultsList
-      schedules={result.schedules}
-      selectedKey={selectedKey}
-      coursesByCode={term.coursesByCode}
-      selectedCourses={selected}
-      orientation={orientation}
-      {...(onSelect ? { onSelect } : {})}
-    />
-  );
-}
-
 function ResultsRail() {
-  const { t, tn } = useI18n();
+  const { t } = useI18n();
   const result = useLatestResult();
-  const count = result?.schedules.length ?? 0;
+  const hasSchedules = (result?.schedules.length ?? 0) > 0;
   return (
     <aside
       aria-label={t('results.heading')}
       className="flex min-h-0 flex-col border-l border-line bg-surface"
     >
-      <div className="flex flex-col gap-0.5 border-b border-line px-3 py-2.5">
-        <h2 className="text-sm font-semibold text-ink">
-          {count > 0 ? tn('results.ranked', count) : t('results.heading')}
-        </h2>
+      <div className="flex min-h-10 items-center justify-between gap-2 border-b border-line px-4">
+        <h2 className="text-sm font-semibold text-ink">{t('results.heading')}</h2>
         <SolverStatus />
       </div>
-      <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto p-1.5">
-        {count > 0 ? (
-          <Results orientation="vertical" />
+      <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-2 py-3">
+        {hasSchedules ? (
+          <ResultsPanel layout="stacked" />
         ) : (
-          <p className="px-1.5 py-1 text-xs text-ink-3">{t('results.none')}</p>
+          <p className="px-2 text-xs text-ink-3">{t('results.none')}</p>
         )}
       </div>
     </aside>
@@ -106,7 +79,7 @@ function DesktopWorkspace() {
       <main id="timetable" className="min-h-0 scrollbar-thin overflow-y-auto p-4 xl:p-5">
         {!wide ? (
           <div className="mb-3">
-            <Results orientation="horizontal" />
+            <ResultsPanel layout="strip" />
           </div>
         ) : null}
         <ScheduleView showStatus={!wide} />
@@ -126,11 +99,10 @@ const MOBILE_TABS: readonly { id: MobileTab; label: MessageKey; icon: LucideIcon
 
 /** Phones and small tablets get a dedicated layout: one focused screen at a time, nav at the thumb. */
 function MobileWorkspace() {
-  const { t, tn } = useI18n();
+  const { t } = useI18n();
   const [tab, setTab] = useState<MobileTab>('courses');
   const result = useLatestResult();
-  const selectSchedule = useResultsStore((s) => s.selectSchedule);
-  const count = result?.schedules.length ?? 0;
+  const count = result?.totalSchedules ?? 0;
 
   const panels: Record<MobileTab, ReactNode> = {
     courses: <CoursesPanel />,
@@ -138,13 +110,13 @@ function MobileWorkspace() {
     schedule: <ScheduleView />,
     options: (
       <div className="flex flex-col gap-2">
-        <h2 className="text-md font-semibold text-ink">
-          {count > 0 ? tn('results.ranked', count) : t('results.heading')}
-        </h2>
-        <SolverStatus />
+        <div className="flex items-center justify-between gap-2 px-2">
+          <h2 className="text-md font-semibold text-ink">{t('results.heading')}</h2>
+          <SolverStatus />
+        </div>
         {/* Choosing an option jumps straight to its timetable. */}
-        <Results orientation="vertical" onSelect={() => setTab('schedule')} />
-        {count === 0 ? <p className="text-sm text-ink-2">{t('results.emptyBody')}</p> : null}
+        <ResultsPanel layout="stacked" onSelect={() => setTab('schedule')} />
+        {count === 0 ? <p className="px-2 text-sm text-ink-2">{t('results.emptyBody')}</p> : null}
       </div>
     ),
   };
@@ -163,12 +135,7 @@ function MobileWorkspace() {
             key={id}
             type="button"
             aria-current={tab === id ? 'page' : undefined}
-            onClick={() => {
-              setTab(id);
-              if (id === 'schedule' && result?.schedules[0] && !useResultsStore.getState().selectedKey) {
-                selectSchedule(result.schedules[0].key);
-              }
-            }}
+            onClick={() => setTab(id)}
             className={cn(
               'flex h-14 flex-col items-center justify-center gap-0.5 text-2xs font-medium transition-colors',
               tab === id ? 'text-accent-text' : 'text-ink-3',

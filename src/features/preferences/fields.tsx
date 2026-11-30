@@ -73,7 +73,10 @@ export function StrictnessControl<T extends Strictness>({
   );
 }
 
-/** Weekday toggles. Each is a pressed/unpressed button with the full day name for assistive tech. */
+/**
+ * Weekday toggles. Each is a pressed/unpressed button. The short name is what sighted users see; the
+ * full day name is the accessible name, given as hidden text rather than an overriding aria-label.
+ */
 export function DayToggles({
   selected,
   onToggle,
@@ -93,7 +96,6 @@ export function DayToggles({
             key={day}
             type="button"
             aria-pressed={on}
-            aria-label={dayName(day)}
             onClick={() => onToggle(day)}
             className={cn(
               'h-8 flex-1 rounded-md border text-sm font-medium transition-colors',
@@ -102,7 +104,8 @@ export function DayToggles({
                 : 'border-line-strong bg-surface text-ink-2 hover:bg-surface-2',
             )}
           >
-            {dayName(day, 'short')}
+            <span aria-hidden>{dayName(day, 'short')}</span>
+            <span className="sr-only">{dayName(day)}</span>
           </button>
         );
       })}

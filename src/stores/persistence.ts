@@ -3,14 +3,17 @@
  * corrupted. Everything read back is validated; anything invalid is discarded rather than crashing.
  */
 import { z } from 'zod';
-import { METRIC_IDS, MAX_WEIGHT, MINUTES_PER_DAY, type DayOfWeek } from '@/engine';
-import type { ScheduleSettings } from '@/lib/settings/settings';
+import { MINUTES_PER_DAY, type DayOfWeek } from '@/engine';
+import type { ScheduleSettings, SectionChoices } from '@/lib/settings/settings';
 import { DEFAULT_SETTINGS } from '@/lib/settings/settings';
 
 export const STORAGE_KEY = 'geegee:workspace';
-export const PERSIST_VERSION = 1;
+export const LOCALE_KEY = 'geegee:locale';
+/** Version 2: goals replace weights, sections are included/preferred/removed per course. */
+export const PERSIST_VERSION = 2;
 export const MAX_SELECTED_COURSES = 12;
 export const COURSE_COLOR_COUNT = 8;
+const MAX_SECTION_CHOICES = 200;
 
 const minutes = z.number().int().min(0).max(MINUTES_PER_DAY);
 const day = z
@@ -22,47 +25,26 @@ const day = z
 const id = z.string().min(1).max(64);
 const courseCode = z.string().regex(/^[A-Z]{3}\d{4}[A-Z]?$/);
 
-const weightsSchema = z.object(
-  Object.fromEntries(METRIC_IDS.map((m) => [m, z.number().int().min(0).max(MAX_WEIGHT)])) as Record<
-    (typeof METRIC_IDS)[number],
-    z.ZodNumber
-  >,
-);
-
-const settingsSchema = z
-  .object({
-    weights: weightsSchema,
-    startTime: z.object({ minutes, strictness: z.enum(['off', 'prefer', 'require']) }),
-    endTime: z.object({ minutes, strictness: z.enum(['off', 'prefer', 'require']) }),
-    daysOff: z.object({ days: z.array(day).max(7), strictness: z.enum(['prefer', 'require']) }),
-    lunch: z.object({
-      enabled: z.boolean(),
-      windowStart: minutes,
-      windowEnd: minutes,
-      minutes: minutes.max(240),
-    }),
-    language: z.enum(['any', 'en', 'fr']),
-    delivery: z.object({
-      mode: z.enum(['any', 'in-person', 'online', 'hybrid']),
-      strictness: z.enum(['prefer', 'require']),
-    }),
-    availabilityMode: z.enum(['open-only', 'allow-waitlist', 'planning']),
-    allowUnknownAvailability: z.boolean(),
-    maxWaitlistSize: z.number().int().min(0).max(1000).nullable(),
-    maxWaitlistedCourses: z.number().int().min(0).max(MAX_SELECTED_COURSES).nullable(),
-    allowTba: z.boolean(),
-    blockedTimes: z
-      .array(
-        z
-          .object({ id, day, start: minutes, end: minutes, label: z.string().max(80) })
-          .refine((b) => b.start < b.end, 'start must be before end'),
-      )
-      .max(50),
-    lockedSectionIds: z.array(id).max(200),
-    excludedSectionIds: z.array(id).max(500),
-    instructors: z.record(id, z.enum(['prefer', 'avoid', 'exclude'])),
-  })
-  .refine((s) => Object.keys(s.instructors).length <= 500, 'too many instructor preferences');
+const settingsSchema = z.object({
+  goals: z.object({ fewerDays: z.boolean(), compactDays: z.boolean() }),
+  startTime: z.object({ minutes, strictness: z.enum(['off', 'prefer', 'require']) }),
+  endTime: z.object({ minutes, strictness: z.enum(['off', 'prefer', 'require']) }),
+  daysOff: z.object({ days: z.array(day).max(7), strictness: z.enum(['prefer', 'require']) }),
+  availabilityMode: z.enum(['open-only', 'allow-waitlist']),
+  blockedTimes: z
+    .array(
+      z
+        .object({
+          id,
+          days: z.array(day).min(1).max(7),
+          start: minutes,
+          end: minutes,
+          label: z.string().max(80),
+        })
+        .refine((b) => b.start < b.end, 'start must be before end'),
+    )
+    .max(50),
+});
 
 const selectedCourseSchema = z.object({
   code: courseCode,
@@ -71,6 +53,9 @@ const selectedCourseSchema = z.object({
     .int()
     .min(0)
     .max(COURSE_COLOR_COUNT - 1),
+  sections: z
+    .record(id, z.enum(['preferred', 'removed']))
+    .refine((s) => Object.keys(s).length <= MAX_SECTION_CHOICES, 'too many section choices'),
 });
 
 export const persistedWorkspaceSchema = z.object({
@@ -83,6 +68,8 @@ export const persistedWorkspaceSchema = z.object({
 export interface SelectedCourse {
   readonly code: string;
   readonly colorIndex: number;
+  /** Section ID to the student's choice. Sections not listed are simply included. */
+  readonly sections: SectionChoices;
 }
 
 export interface PersistedWorkspace {
@@ -129,5 +116,29 @@ export function saveWorkspace(
     storage?.setItem(STORAGE_KEY, JSON.stringify(workspace));
   } catch {
     // Quota exceeded or storage disabled: the session keeps working, it just isn't remembered.
+  }
+}
+
+const localeSchema = z.enum(['en', 'fr']);
+export type StoredLocale = z.infer<typeof localeSchema>;
+
+/** The saved interface language, or null on a first visit or when the stored value is not valid. */
+export function loadLocale(storage: Pick<Storage, 'getItem'> | null = browserStorage()): StoredLocale | null {
+  try {
+    const parsed = localeSchema.safeParse(storage?.getItem(LOCALE_KEY));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveLocale(
+  locale: StoredLocale,
+  storage: Pick<Storage, 'setItem'> | null = browserStorage(),
+): void {
+  try {
+    storage?.setItem(LOCALE_KEY, locale);
+  } catch {
+    // Storage unavailable: the choice lasts for this page only.
   }
 }

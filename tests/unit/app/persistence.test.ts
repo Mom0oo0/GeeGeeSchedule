@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '@/lib/settings/settings';
 import {
+  loadLocale,
   loadWorkspace,
+  LOCALE_KEY,
   parsePersistedWorkspace,
   PERSIST_VERSION,
+  saveLocale,
   saveWorkspace,
   STORAGE_KEY,
   type PersistedWorkspace,
@@ -12,9 +15,20 @@ import {
 const valid: PersistedWorkspace = {
   version: PERSIST_VERSION,
   termId: '2026-fall',
-  selections: { '2026-fall': [{ code: 'CSI2110', colorIndex: 0 }] },
-  settings: DEFAULT_SETTINGS,
+  selections: {
+    '2026-fall': [
+      { code: 'CSI2110', colorIndex: 0, sections: { 'CSI2110-A01': 'preferred', 'CSI2110-A02': 'removed' } },
+    ],
+  },
+  settings: {
+    ...DEFAULT_SETTINGS,
+    goals: { fewerDays: true, compactDays: false },
+    blockedTimes: [{ id: 'b1', days: [0, 2], start: 720, end: 780, label: 'Lunch' }],
+  },
 };
+const withSettings = (patch: object) =>
+  JSON.stringify({ ...valid, settings: { ...DEFAULT_SETTINGS, ...patch } });
+const withCourses = (courses: unknown) => JSON.stringify({ ...valid, selections: { t: courses } });
 
 describe('workspace persistence', () => {
   it('round-trips a valid workspace', () => {
@@ -25,44 +39,32 @@ describe('workspace persistence', () => {
     ['missing', null],
     ['not JSON', '{nope'],
     ['wrong version', JSON.stringify({ ...valid, version: 99 })],
-    ['bad weights', JSON.stringify({ ...valid, settings: { ...DEFAULT_SETTINGS, weights: 'oops' } })],
+    ['version 1 (weights and locks)', JSON.stringify({ ...valid, version: 1 })],
+    ['bad goals', withSettings({ goals: 'oops' })],
+    ['an unknown seat mode', withSettings({ availabilityMode: 'planning' })],
     [
-      'weight out of range',
-      JSON.stringify({
-        ...valid,
-        settings: { ...DEFAULT_SETTINGS, weights: { ...DEFAULT_SETTINGS.weights, gaps: 99 } },
-      }),
+      'an unknown section choice',
+      withCourses([{ code: 'CSI2110', colorIndex: 0, sections: { x: 'locked' } }]),
     ],
-    [
-      'malformed course code',
-      JSON.stringify({ ...valid, selections: { x: [{ code: '<script>', colorIndex: 0 }] } }),
-    ],
+    ['a course without section choices', withCourses([{ code: 'CSI2110', colorIndex: 0 }])],
+    ['malformed course code', withCourses([{ code: '<script>', colorIndex: 0, sections: {} }])],
     [
       'inverted blocked time',
-      JSON.stringify({
-        ...valid,
-        settings: {
-          ...DEFAULT_SETTINGS,
-          blockedTimes: [{ id: 'a', day: 0, start: 700, end: 600, label: '' }],
-        },
-      }),
+      withSettings({ blockedTimes: [{ id: 'a', days: [0], start: 700, end: 600, label: '' }] }),
+    ],
+    [
+      'an unavailable time with no day',
+      withSettings({ blockedTimes: [{ id: 'a', days: [], start: 600, end: 700, label: '' }] }),
     ],
     [
       'oversized label',
-      JSON.stringify({
-        ...valid,
-        settings: {
-          ...DEFAULT_SETTINGS,
-          blockedTimes: [{ id: 'a', day: 0, start: 600, end: 700, label: 'x'.repeat(500) }],
-        },
-      }),
+      withSettings({ blockedTimes: [{ id: 'a', days: [0], start: 600, end: 700, label: 'x'.repeat(500) }] }),
     ],
     [
       'too many courses',
-      JSON.stringify({
-        ...valid,
-        selections: { t: Array.from({ length: 50 }, (_, i) => ({ code: `CSI${1000 + i}`, colorIndex: 0 })) },
-      }),
+      withCourses(
+        Array.from({ length: 50 }, (_, i) => ({ code: `CSI${1000 + i}`, colorIndex: 0, sections: {} })),
+      ),
     ],
   ])('discards %s data', (_name, raw) => {
     expect(parsePersistedWorkspace(raw)).toBeNull();
@@ -79,6 +81,8 @@ describe('workspace persistence', () => {
     };
     expect(loadWorkspace(throwing)).toBeNull();
     expect(() => saveWorkspace(valid, throwing)).not.toThrow();
+    expect(loadLocale(throwing)).toBeNull();
+    expect(() => saveLocale('fr', throwing)).not.toThrow();
   });
 
   it('writes under the documented key', () => {
@@ -86,5 +90,18 @@ describe('workspace persistence', () => {
     saveWorkspace(valid, { setItem: (k, v) => store.set(k, v) });
     expect(loadWorkspace({ getItem: (k) => store.get(k) ?? null })).toEqual(valid);
     expect([...store.keys()]).toEqual([STORAGE_KEY]);
+  });
+
+  it('keeps only a valid saved language', () => {
+    const store = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => store.set(k, v),
+    };
+    expect(loadLocale(storage)).toBeNull();
+    saveLocale('fr', storage);
+    expect(loadLocale(storage)).toBe('fr');
+    store.set(LOCALE_KEY, 'de');
+    expect(loadLocale(storage)).toBeNull();
   });
 });

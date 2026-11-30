@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { DayOfWeek, Minutes } from '@/engine';
 import { en } from './messages/en';
+import { fr } from './messages/fr';
 
 /**
  * Minimal typed i18n. A catalog is a nested object of strings and plural forms; keys are checked at
@@ -30,7 +31,7 @@ export type PluralKey = KeysOf<typeof en, PluralForms>;
 export type Params = Readonly<Record<string, string | number>>;
 
 export type Locale = 'en' | 'fr';
-const CATALOGS: Readonly<Record<Locale, Catalog>> = { en, fr: en };
+const CATALOGS: Readonly<Record<Locale, Catalog>> = { en, fr };
 const INTL_LOCALE: Readonly<Record<Locale, string>> = { en: 'en-CA', fr: 'fr-CA' };
 
 function lookup(catalog: Catalog, key: string): string | PluralForms | undefined {
@@ -55,7 +56,6 @@ export interface I18n {
   /** Plural-aware: picks `one` or `other` with Intl.PluralRules; `{count}` is always available. */
   tn: (key: PluralKey, count: number, params?: Params) => string;
   formatTime: (minutes: Minutes) => string;
-  formatDuration: (minutes: Minutes) => string;
   dayName: (day: DayOfWeek, width?: 'long' | 'short' | 'narrow') => string;
   formatNumber: (value: number, options?: Intl.NumberFormatOptions) => string;
   formatDateTime: (iso: string) => string;
@@ -96,14 +96,6 @@ export function createI18n(locale: Locale): I18n {
     },
     // Course times are wall-clock minutes; formatting them as UTC avoids any time-zone shift.
     formatTime: (minutes) => timeFormat.format(new Date(Date.UTC(2024, 0, 1, 0, minutes))),
-    formatDuration: (minutes) => {
-      const rounded = Math.round(minutes);
-      const h = Math.floor(rounded / 60);
-      const m = rounded % 60;
-      if (h === 0) return t('units.minutes', { m });
-      if (m === 0) return t('units.hours', { h });
-      return t('units.hoursMinutes', { h, m });
-    },
     dayName: (day, width = 'long') => dayFormats[width].format(new Date(MONDAY_UTC + day * 86_400_000)),
     formatNumber: (value, options) => new Intl.NumberFormat(intl, options).format(value),
     formatDateTime: (iso) => {
