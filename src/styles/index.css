@@ -12,6 +12,9 @@
   --surface: #ffffff;
   --surface-2: #f0f2f5;
   --surface-3: #e7eaef;
+  /* The selected segment of a segmented control, and floating panels (popovers, menus, sheets). */
+  --raised: #ffffff;
+  --overlay: #ffffff;
   --line: #e2e5ea;
   --line-strong: #cbd1da;
   --ink: #1b1e24;
@@ -66,57 +69,65 @@
   color-scheme: light;
 }
 
+/*
+ * Dark theme: true black, mirroring the light theme's structure. Panels are black (light: white) and
+ * the area behind the timetable is a barely lighter black (light: a barely darker white). It must
+ * still read as black, never as grey. Greys elsewhere are neutral, with no blue cast, so the only
+ * colour on screen is the garnet accent and the course palette.
+ */
 .dark {
-  --canvas: #14161b;
-  --surface: #1b1e24;
-  --surface-2: #22262d;
-  --surface-3: #2b3038;
-  --line: #2c313a;
-  --line-strong: #3d4450;
-  --ink: #e9ebef;
-  --ink-2: #b8bec8;
-  --ink-3: #8e96a3;
+  --canvas: #050505;
+  --surface: #000000;
+  --surface-2: #151515;
+  --surface-3: #212121;
+  --raised: #2a2a2a;
+  --overlay: #131313;
+  --line: #1e1e1e;
+  --line-strong: #353535;
+  --ink: #f3f3f3;
+  --ink-2: #b8b8b8;
+  --ink-3: #8a8a8a;
 
-  --accent: #b4263f;
-  --accent-hover: #c73650;
+  --accent: #b5122f;
+  --accent-hover: #cc2342;
   --accent-fg: #ffffff;
-  --accent-text: #f28a9b;
-  --accent-soft: #3a1820;
-  --focus: #f28a9b;
+  --accent-text: #ff8597;
+  --accent-soft: #29070e;
+  --focus: #ff8597;
 
-  --ok: #5cc98d;
-  --ok-soft: #173326;
-  --warn: #e8b04f;
-  --warn-soft: #382b12;
-  --bad: #f2867c;
-  --bad-soft: #3d1c1a;
-  --neutral-soft: #2a2e36;
+  --ok: #5fd08f;
+  --ok-soft: #0b2416;
+  --warn: #f0b354;
+  --warn-soft: #2a1e07;
+  --bad: #ff8a80;
+  --bad-soft: #2c0e0b;
+  --neutral-soft: #1a1a1a;
 
-  --blocked-stripe: rgb(233 235 239 / 0.07);
-  --shadow-pop: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -8px rgb(0 0 0 / 0.6);
+  --blocked-stripe: rgb(255 255 255 / 0.08);
+  --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.05), 0 16px 40px -8px rgb(0 0 0 / 0.9);
 
-  --c0-tint: #1d2a40;
+  --c0-tint: #0d1d3a;
   --c0-bar: #5b93f0;
   --c0-ink: #d3e2fb;
-  --c1-tint: #15302d;
+  --c1-tint: #082824;
   --c1-bar: #33b3a3;
   --c1-ink: #c6eee9;
-  --c2-tint: #33290f;
+  --c2-tint: #2b2005;
   --c2-bar: #e0a32b;
   --c2-ink: #f6e2b5;
-  --c3-tint: #29223f;
+  --c3-tint: #1d163d;
   --c3-bar: #937af0;
   --c3-ink: #ddd4fb;
-  --c4-tint: #1d2e1a;
+  --c4-tint: #10270d;
   --c4-bar: #62b354;
   --c4-ink: #cfeac9;
-  --c5-tint: #3a1d2a;
+  --c5-tint: #30111d;
   --c5-bar: #e0679a;
   --c5-ink: #f8d0e1;
-  --c6-tint: #1a2b33;
+  --c6-tint: #0c232e;
   --c6-bar: #5fa8c9;
   --c6-ink: #cfe6f0;
-  --c7-tint: #3a2416;
+  --c7-tint: #301808;
   --c7-bar: #ec8a4d;
   --c7-ink: #f9d9c4;
 
@@ -128,6 +139,8 @@
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-surface-3: var(--surface-3);
+  --color-raised: var(--raised);
+  --color-overlay: var(--overlay);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-ink: var(--ink);

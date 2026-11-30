@@ -14,7 +14,7 @@ export function DropdownMenuContent({ className, ...props }: ComponentProps<type
         sideOffset={4}
         collisionPadding={8}
         className={cn(
-          'z-50 min-w-44 animate-fade-in rounded-md border border-line bg-surface p-1 text-ink shadow-pop',
+          'z-50 min-w-44 animate-fade-in rounded-md border border-line bg-overlay p-1 text-ink shadow-pop',
           className,
         )}
         {...props}
