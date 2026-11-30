@@ -5,9 +5,12 @@ import { selectedCoursesOf, useWorkspaceStore } from './workspaceStore';
 import type { SelectedCourse } from './persistence';
 import type { Schedule, SolveResult } from '@/engine';
 
+/** Shared so selectors return a stable reference (a fresh object would re-render forever). */
+const IDLE: LoadState<LoadedTerm> = { status: 'idle' };
+
 export function useTermState(): LoadState<LoadedTerm> {
   const termId = useWorkspaceStore((s) => s.termId);
-  return useCatalogStore((s) => (termId ? (s.terms[termId] ?? { status: 'idle' }) : { status: 'idle' }));
+  return useCatalogStore((s) => (termId ? (s.terms[termId] ?? IDLE) : IDLE));
 }
 
 export function useLoadedTerm(): LoadedTerm | null {

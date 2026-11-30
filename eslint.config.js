@@ -51,8 +51,14 @@ export default tseslint.config(
         'error',
         {
           patterns: [
-            { group: ['react', 'react-dom', 'zod', 'zustand'], message: 'The engine must stay framework-independent.' },
-            { group: ['@/data/*', '@/stores/*', '@/features/*', '@/components/*'], message: 'The engine must not depend on app layers.' },
+            {
+              group: ['react', 'react-dom', 'zod', 'zustand'],
+              message: 'The engine must stay framework-independent.',
+            },
+            {
+              group: ['@/data/*', '@/stores/*', '@/features/*', '@/components/*'],
+              message: 'The engine must not depend on app layers.',
+            },
           ],
         },
       ],

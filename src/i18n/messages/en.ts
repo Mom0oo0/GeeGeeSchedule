@@ -57,8 +57,6 @@ export const en = {
     sampleDisclaimer: 'Samples are example selections, not official program sequences.',
     options: { one: '{count} option', other: '{count} options' },
     noOptions: 'No valid options',
-    showSections: 'Show sections of {code}',
-    hideSections: 'Hide sections of {code}',
     missingFromTerm: '{code} is not offered in this term and was left out.',
     languageEn: 'English',
     languageFr: 'French',
@@ -172,7 +170,7 @@ export const en = {
     seats: 'Seat availability',
     seatModes: {
       'open-only': 'Open only',
-      'allow-waitlist': 'Allow waitlists',
+      'allow-waitlist': 'Waitlists OK',
       planning: 'Planning',
     },
     seatModeHints: {
@@ -224,6 +222,7 @@ export const en = {
   },
   results: {
     heading: 'Schedules',
+    none: 'No schedules to show.',
     ranked: { one: '{count} schedule', other: 'Top {count} schedules' },
     schedule: 'Schedule {rank}',
     scheduleOf: 'Schedule {rank} of {total}',
@@ -277,7 +276,9 @@ export const en = {
     internalConflicts: 'Some of its sections overlap each other.',
     lockMismatch: 'Your locked sections rule out its other combinations.',
     emptiedComponent: 'No {kind} section is left in group {group}.',
-    pair: '{a} and {b} always overlap. Every combination of their sections conflicts.',
+    pair: 'With your current requirements, every combination of {a} and {b} sections overlaps.',
+    removedHeading: 'Sections your requirements removed',
+    removedLine: '{code}: {details}',
     lock: {
       sameComponent: '{section} is locked together with an alternative to it. Only one can be used.',
       differentGroups: '{section} is locked, but your other locks for {course} are in a different group.',
@@ -311,8 +312,7 @@ export const en = {
     label: 'Weekly timetable',
     blocked: 'Unavailable',
     notOnGrid: 'Not on the grid',
-    details: 'Details for {code} {kind} {section}',
-    eventLabel: '{code} {kind} {section}, {day} {start} to {end}{room}',
+    eventDetails: ', {kind}, {day} {start} to {end}{room}',
     roomSuffix: ', room {room}',
     tbaWarning: 'Times are not announced yet, so conflicts with this section cannot be checked.',
     close: 'Close',

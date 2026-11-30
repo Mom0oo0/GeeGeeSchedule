@@ -152,8 +152,7 @@ describe('ratings', () => {
 
 describe('section costs', () => {
   it('costs availability per the documented table', () => {
-    const s = (a: Partial<Availability>) =>
-      section({ id: 'x', meetings: [], availability: a });
+    const s = (a: Partial<Availability>) => section({ id: 'x', meetings: [], availability: a });
     expect(availabilityCost(s({ status: 'open' }))).toBe(0);
     expect(availabilityCost(s({ status: 'unknown' }))).toBe(0.25);
     expect(availabilityCost(s({ status: 'closed' }))).toBe(1);

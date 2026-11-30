@@ -56,8 +56,10 @@ function toggle<T>(list: readonly T[], value: T): T[] {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 }
 
+const NO_COURSES: readonly SelectedCourse[] = [];
+
 export function selectedCoursesOf(state: WorkspaceState): readonly SelectedCourse[] {
-  return state.termId === null ? [] : (state.selections[state.termId] ?? []);
+  return state.termId === null ? NO_COURSES : (state.selections[state.termId] ?? NO_COURSES);
 }
 
 export function activePreset(state: WorkspaceState): PresetId | null {
