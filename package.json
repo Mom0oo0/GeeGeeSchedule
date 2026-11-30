@@ -21,7 +21,7 @@
     "test:e2e": "playwright test",
     "check": "npm run typecheck && npm run lint && npm run test",
     "data:generate": "tsx scripts/generate-mock-data.ts",
-    "bench": "tsx tests/benchmarks/run.ts"
+    "bench": "tsx --tsconfig tsconfig.test.json tests/benchmarks/run.ts"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^5.3.0",
