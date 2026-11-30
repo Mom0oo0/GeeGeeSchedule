@@ -32,8 +32,8 @@ export interface TermDataset {
 }
 
 export interface CourseDataProvider {
-  getManifest(signal?: AbortSignal): Promise<DatasetManifest>;
-  getTermDataset(termId: string, signal?: AbortSignal): Promise<TermDataset>;
+  getManifest: (signal?: AbortSignal) => Promise<DatasetManifest>;
+  getTermDataset: (termId: string, signal?: AbortSignal) => Promise<TermDataset>;
 }
 
 export type DataLoadErrorKind = 'network' | 'invalid' | 'not-found';
