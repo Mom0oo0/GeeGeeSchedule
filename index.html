@@ -11,14 +11,7 @@
     <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#15171c" media="(prefers-color-scheme: dark)" />
     <title>GeeGee Schedule: uOttawa timetable builder</title>
-    <script>
-      // Apply the saved theme before first paint to avoid a light/dark flash.
-      try {
-        var t = localStorage.getItem('geegee:theme');
-        var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-        if (dark) document.documentElement.classList.add('dark');
-      } catch (e) {}
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>
