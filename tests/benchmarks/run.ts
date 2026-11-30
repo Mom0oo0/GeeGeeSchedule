@@ -6,7 +6,7 @@
  *
  * Workloads are deterministic (fixed seeds, committed demo data). Timings depend on the machine, so
  * the environment is printed with the results. Searches that hit the time budget are run once and
- * reported as best-found: they are not repeated, and their time is the budget, not a solve time.
+ * reported as partial: they are not repeated, and their time is the budget, not a solve time.
  */
 import os from 'node:os';
 import { performance } from 'node:perf_hooks';
@@ -26,7 +26,7 @@ function measure(problem: ScheduleProblem): { ms: number; runs: number; result: 
   const limits = { timeLimitMs: TIME_BUDGET_MS };
   const t0 = performance.now();
   const first = solve(problem, { limits }); // doubles as the JIT warm-up
-  if (first.status === 'best-found' || first.status === 'stopped') {
+  if (first.status === 'partial') {
     return { ms: performance.now() - t0, runs: 1, result: first };
   }
   const times: number[] = [];
@@ -46,12 +46,15 @@ const rows = workloads().map((w) => {
     const start = performance.now();
     const ref = referenceSolve(w.problem);
     const refMs = performance.now() - start;
-    const expected = ref.validSchedules.slice(0, TOP_K).map((s) => s.penalty);
-    const actual = result.schedules.map((s) => s.score.penalty);
+    const expected = ref.ranked.slice(0, TOP_K).map((s) => s.number);
+    const actual = result.ranked.map((s) => s.number);
     reference = {
       ms: refMs,
-      valid: ref.validSchedules.length,
-      agrees: expected.length === actual.length && expected.every((p, i) => Math.abs(p - actual[i]!) < 1e-9),
+      valid: ref.valid.length,
+      agrees:
+        ref.valid.length === result.totalSchedules &&
+        expected.length === actual.length &&
+        expected.every((n, i) => n === actual[i]),
     };
   }
   return {
@@ -63,9 +66,8 @@ const rows = workloads().map((w) => {
     ms: Number(ms.toFixed(2)),
     runs,
     nodes: result.stats.nodesExplored,
-    prunedByBound: result.stats.prunedByBound,
     prunedByForwardCheck: result.stats.prunedByForwardCheck,
-    scored: result.stats.completeSchedulesEvaluated,
+    schedules: result.totalSchedules,
     reference,
   };
 });
@@ -95,12 +97,10 @@ if (process.argv.includes('--json')) {
       status: r.status,
       ms: r.ms,
       nodes: r.nodes,
-      'bound prunes': r.prunedByBound,
       'fwd-check prunes': r.prunedByForwardCheck,
-      scored: r.scored,
+      'valid schedules': r.schedules,
       'exhaustive ms': r.reference ? Number(r.reference.ms.toFixed(1)) : '-',
-      'valid schedules': r.reference?.valid ?? '-',
-      'top-K matches': r.reference ? (r.reference.agrees ? 'yes' : 'NO') : '-',
+      'matches reference': r.reference ? (r.reference.agrees ? 'yes' : 'NO') : '-',
     })),
   );
 }
