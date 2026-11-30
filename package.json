@@ -21,6 +21,7 @@
     "test:e2e": "playwright test",
     "check": "npm run typecheck && npm run lint && npm run test",
     "data:generate": "tsx scripts/generate-mock-data.ts",
+    "data:collect": "tsx scripts/collect-uottawa.ts",
     "bench": "tsx --tsconfig tsconfig.test.json tests/benchmarks/run.ts"
   },
   "dependencies": {

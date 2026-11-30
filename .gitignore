@@ -35,5 +35,8 @@ Thumbs.db
 *.log
 npm-debug.log*
 
+# Collected course data: a dated snapshot produced by npm run data:collect
+public/data/uottawa/
+
 # Local working notes
 notes/
