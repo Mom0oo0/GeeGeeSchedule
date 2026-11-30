@@ -2,7 +2,7 @@
   "name": "geegee-schedule",
   "private": true,
   "version": "0.1.0",
-  "description": "Intelligent, enrolment-aware schedule optimizer for University of Ottawa students",
+  "description": "Schedule builder for University of Ottawa students: find the best schedule for you",
   "type": "module",
   "license": "MIT",
   "engines": {

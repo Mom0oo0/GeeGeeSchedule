@@ -5,7 +5,7 @@
 export const en = {
   app: {
     name: 'GeeGee Schedule',
-    tagline: 'uOttawa timetable builder',
+    tagline: 'uOttawa schedule builder',
     skipToTimetable: 'Skip to timetable',
   },
   topBar: {

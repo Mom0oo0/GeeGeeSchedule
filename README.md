@@ -1,11 +1,11 @@
 # GeeGee Schedule
 
-A schedule optimizer for University of Ottawa students. Pick your courses, say what matters to you, and get ranked timetables that respect seats, waitlists, linked labs and tutorials, and your week. Everything runs in your browser.
+A schedule builder for University of Ottawa students. Pick your courses, say what you need, and find the best schedule for you. It lists **every schedule that fits** and ranks the top picks, so the choice stays yours. It respects seats, waitlists, linked labs and tutorials, and your week. Everything runs in your browser, in English or French.
 
 > **Status:** in development. All data in this repository is **synthetic**: courses, sections, instructors, ratings and seat counts are generated for demonstration and are not official uOttawa information.
 
 <p align="center">
-  <img src="docs/screenshots/desktop-light.png" alt="Desktop workspace: course list, weekly timetable and ranked schedules" width="100%">
+  <img src="docs/screenshots/desktop-light.png" alt="Desktop workspace: course list, weekly timetable, and the ranked and full schedule lists" width="100%">
 </p>
 
 <p align="center">
@@ -18,24 +18,26 @@ A schedule optimizer for University of Ottawa students. Pick your courses, say w
 
 ## Why
 
-Building a timetable by hand means juggling linked lectures, labs and tutorials, seat availability, and personal constraints, across dozens of section combinations. Existing tools generate every timetable that fits. GeeGee Schedule tries to help you _decide_:
+Building a timetable by hand means juggling linked lectures, labs and tutorials, seat availability, and personal constraints, across dozens of section combinations. GeeGee Schedule does the juggling and leaves the judgement to you:
 
-- schedules are ranked by a transparent, documented score;
-- hard requirements are kept separate from preferences;
-- when nothing fits, it explains which constraint is blocking.
+- it lists **every** valid schedule, numbered, so nothing is hidden behind an algorithm;
+- requirements (which remove schedules) are kept separate from preferences (which only change the order);
+- ranking is optional, and its order can be said in one sentence: _fewest days first if you asked for that, then schedules that break fewer of your preferences, then the least waiting between classes if you asked for that_;
+- when nothing fits, it explains which requirement is blocking.
 
 ## What works today
 
 - **Course search** that forgives formatting (`csi2110`, `CSI 2110`, accents, number-only queries), with full keyboard support.
-- **Section browser** with lectures, labs, tutorials and discussion groups, instructors and ratings, language, format, rooms, and seat status. **Lock** or **exclude** any section.
-- **Hard requirements versus preferences.** Days off, start and finish times, and format can each be _preferred_ (affects ranking) or _required_ (removes schedules). Also available: unavailable times, language, waitlist limits, and allowing sections whose times aren't announced yet.
-- **Enrolment-aware.** Three seat modes: open only, waitlists allowed, and planning. Unknown availability is handled explicitly, waitlists are ranked lower, and reserved-seat warnings appear. Every seat count shows its snapshot time.
-- **Professor ratings** with Bayesian shrinkage, so one 5-star review doesn't beat hundreds of 4.6s. Missing ratings count as neutral, never as low. Prefer, avoid or exclude any instructor.
-- **Exact optimizer** in a Web Worker. Results are labelled **"Exact best N"** when the search proved them optimal, and **"Best found"** when the time budget ran out.
+- **Section browser** with lectures, labs, tutorials and discussion groups, instructors and their ratings, language, format, rooms, and seat status. Every section starts **included**; mark one **preferred** to see schedules with it first, or **remove** it.
+- **Optional goals:** fewer days, compact days, or both. With none, nothing is ranked and you browse the full list.
+- **Prefer or require** days off, a start time and a finish time. _Prefer_ shows matching schedules first; _require_ removes the others.
+- **Unavailable times** for work, practice, lunch or anything else, added once for several days, with your own reason.
+- **Seats:** open seats only, or waitlists accepted. A waitlisted section is never ranked lower; the schedule is marked instead. Every seat count shows its snapshot time, and seats reserved for specific programs carry a warning.
+- **Top 20 and all schedules.** The ranked list shows each pick's schedule number; the full list below shows every schedule in order, including the ranked ones.
+- **Honest search status.** "Every schedule found" when the search checked everything; "Search stopped early" when a very large selection ran out of time, with the count shown as "at least".
 - **Weekly timetable.** Odd- and even-week classes sit side by side, unavailable times are hatched, and classes without set times are listed below the grid. Section details open in a popover (a bottom sheet on phones).
-- **Ranked results** with week "fingerprints" for comparing at a glance, a statistics strip, and a score breakdown that shows how it was computed.
-- **No-schedule explanations.** For example, "ENG 1112 has no section combination left: 2 sections removed by required days off", or "With your current requirements, every combination of CSI 2110 and CEG 2136 sections overlaps."
-- **Responsive.** A three-pane desktop workspace and a dedicated phone layout. Light and dark themes, WCAG 2.2 AA checks, reduced-motion support.
+- **No-schedule explanations.** For example, "ENG 1112 has no section combination left: 2 sections removed: required days off", or "With your current requirements, every combination of CSI 2110 and CEG 2136 sections overlaps."
+- **English and French**, switched from the top bar. Light theme and a true-black dark theme. A three-pane desktop workspace and a dedicated phone layout. WCAG 2.2 AA checks and reduced-motion support.
 - **Privacy.** No account and no backend. Your selections stay in your browser's local storage, validated on every load.
 
 ## Try it
@@ -67,46 +69,41 @@ flowchart LR
 - **`src/data`**: Zod schemas at the trust boundary, providers, search, and the seeded synthetic generator. A real scraper only has to write JSON that passes the same schemas. No UI or engine change is needed.
 - **`src/features`**: course selection, preferences, timetable, results, availability.
 
-## How the optimizer works
+## How the solver works
 
-1. **Filter sections** against single-section hard constraints (cancelled, excluded, seats, language, format, blocked times, days off and so on), recording why each was removed.
-2. **Enumerate course options.** An option is a section group plus one section per component (lecture, lab, tutorial), so linked sections can't be mismatched. Options that overlap internally or miss a locked section are dropped.
+1. **Filter sections** against the requirements that concern one section (cancelled, removed by you, seats, unavailable times, days off, start and finish times), recording why each was removed.
+2. **Enumerate course options.** An option is a section group plus one section per component (lecture, lab, tutorial), so linked sections can't be mismatched.
 3. **Precompute conflicts** between options of different courses as bitsets. The conflict rule handles half-open times, odd/even weeks and date ranges.
-4. **Depth-first search:**
-   - branch on the course with the fewest compatible options left;
-   - forward-check so dead ends are cut early;
-   - try cheap options first;
-   - keep a bounded top-K heap with deterministic tie-breaking.
-5. **Branch-and-bound** uses only _sound_ lower bounds. Monotone metrics (campus days, early starts) and additive metrics (seats, ratings) contribute; gap metrics contribute 0, because adding a class can shrink a gap.
+4. **Visit every valid schedule**, depth first, in a fixed canonical order. The n-th one reached is schedule number n. Each is counted; the first 2,000 are listed; and when there is something to rank by, a bounded heap keeps the best 20.
+5. **One shortcut only:** a branch is abandoned when a remaining course has no option left that fits the choices so far. Such a branch holds no valid schedule, so the count, the numbering and the ranking are unaffected.
 
-**Scoring.** Each metric is mapped to a penalty with `x / (x + k)`, where `k` is a documented half-saturation constant. The penalties are averaged with your weights, and the match score is `100 × (1 − weighted penalty)`. Every formula, constant, default and limitation is in [docs/scoring-model.md](docs/scoring-model.md).
+**Ranking** uses three whole-number measures (class days, broken preferences, minutes between classes) compared in a fixed order. There are no weights and no score. Every definition and limitation is in [docs/ranking-model.md](docs/ranking-model.md).
 
 ## Correctness
 
-The optimizer is checked against an **independent exhaustive reference solver** (`tests/reference-solver`). It was written separately from [docs/scheduling-semantics.md](docs/scheduling-semantics.md) and imports none of the production solver, conflict or scoring code; ESLint enforces this.
+The solver is checked against an **independent exhaustive reference solver** (`tests/reference-solver`). It was written separately, from [docs/scheduling-semantics.md](docs/scheduling-semantics.md) and [docs/ranking-model.md](docs/ranking-model.md) alone, and imports nothing from the production engine except its types; ESLint enforces this.
 
-| Suite                                        | What it checks                                                                                                                                                                                                                         |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reference fixtures (90)                      | Hand-computed expected values validate the oracle itself.                                                                                                                                                                              |
-| Differential (1,500 seeds by default)        | Random problems; feasibility, validity, top-K penalties, per-metric raw values and tie-break order must match the reference. Failures print the seed and a rerun command. A 20,000-seed run also matched.                              |
-| Property-based (fast-check)                  | On larger problems: every returned schedule passes the reference's rule checks, results are sorted and distinct, a smaller K is a prefix of a larger K, added constraints never improve the best score, and results are deterministic. |
-| Unit and component (Vitest, Testing Library) | Every metric, conflict edge cases, admissibility table, settings mapping, persistence validation, provider errors, search combobox.                                                                                                    |
-| End-to-end (Playwright and axe)              | Real user flows on desktop and phone, dark mode, keyboard-only use, data-load failures, corrupted storage, the production CSP, HTML injection. Fails on serious WCAG 2.2 AA violations.                                                |
+| Suite                                        | What it checks                                                                                                                                                                                                                          |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reference fixtures (158)                     | Hand-computed expected values validate the oracle itself.                                                                                                                                                                               |
+| Differential (1,500 seeds by default)        | Random problems. The total, the numbered list and the ranked list (order, numbers and every measure) must match the reference **exactly**; all quantities are integers, so there are no tolerances. Failures print the seed to rerun.   |
+| Property-based (fast-check)                  | On larger problems: every listed and ranked schedule passes the reference's rule checks, numbering is 1..n without gaps, ranked order is correct, preferences never change which schedules exist, and added requirements never add any. |
+| Unit and component (Vitest, Testing Library) | Measures and ranking order, conflict edge cases, the admissibility table, settings mapping, persistence validation, provider errors, search combobox, both language catalogs.                                                           |
+| End-to-end (Playwright and axe)              | Real user flows on desktop and phone, both themes, both languages, keyboard-only use, data-load failures, corrupted storage, the production CSP, HTML injection. Fails on serious WCAG 2.2 AA violations.                               |
 
-Current totals: **321 unit, property and differential tests**, and **14 end-to-end tests** (Chromium desktop and mobile; WebKit passes locally too).
+Current totals: **401 unit, property and differential tests**, and **16 end-to-end tests** (Chromium desktop and mobile).
 
 ## Benchmarks
 
 These are real measurements (`npm run bench`, Node 24, Ryzen 7 5800X). The full table and analysis are in [docs/benchmarks.md](docs/benchmarks.md).
 
-| Workload                                              | Result                                                                                      |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Sample selections, 5 courses                          | Proven optimal in **0.1–1.9 ms**. Matches the exhaustive reference, which is 10–40× slower. |
-| 6 most section-rich demo courses (4×10⁵ combinations) | Proven optimal in **0.3–0.6 ms**                                                            |
-| Dense synthetic, 5 × 16 options (6×10⁵)               | Proven optimal in **196 ms**                                                                |
-| Dense synthetic, 6 × 25 options (2×10⁸)               | **Best found** at the 6 s budget; about 280k schedules scored per second                    |
+| Workload                                | Result                                                                                           |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Sample selections, 5 courses            | Every schedule found in **0.05–0.6 ms**. Matches the exhaustive reference, which is far slower.  |
+| Dense synthetic, 5 × 16 options (6×10⁵) | All 56,358 schedules found and ranked in **100 ms**                                              |
+| Dense synthetic, 6 × 25 options (2×10⁸) | **Stopped early** at the 6 s budget after about 3.2 million schedules (about 525,000 per second) |
 
-Branch-and-bound currently prunes little. On these workloads the speed comes from forward checking and bitsets. [docs/benchmarks.md](docs/benchmarks.md) explains why and lists sound improvements.
+Realistic selections finish far inside the budget. Only deliberately dense synthetic selections run out of time, and the interface then says the search stopped early.
 
 ## Development
 
@@ -139,9 +136,10 @@ The app is a static site. Build with `npm run build` and serve `dist/` from Clou
 ## Known limitations
 
 - All data is synthetic. Real course data needs a permitted source.
-- Dense selections can end at "best found" instead of a proven optimum (see Benchmarks).
-- Scoring ignores date ranges, so a half-term section counts all term. Hybrid sections are assumed to meet in person.
-- English only for now; the i18n layer is ready for a French catalog.
+- "Open seats" means open to someone. Whether a seat is open to _you_ (seats reserved for a program) is not known; the app warns instead. Showing it depends on what uOttawa's data provides.
+- A very large selection can stop early, with the full list capped at the first 2,000 schedules. Adding a requirement or removing sections narrows it.
+- Ranking ignores date ranges, so a half-term section counts all term, and it counts broken preferences by day, not by how many minutes they are off.
+- The interface is translated; course titles and section details appear as the data source publishes them.
 - Elective choice, degree sequences, schedule repair, comparison, sharing and calendar export are not built yet.
 
 ## License
