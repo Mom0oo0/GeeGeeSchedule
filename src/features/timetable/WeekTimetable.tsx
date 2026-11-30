@@ -32,15 +32,39 @@ function EventBlock({ event, compact }: { event: TimetableEvent; compact: boolea
         ? t('sections.evenWeeks')
         : null;
 
+  const icons = (
+    <>
+      {locked ? <Lock aria-hidden className="size-3 shrink-0 opacity-70" /> : null}
+      {StatusIcon ? <StatusIcon aria-hidden className="size-3 shrink-0 opacity-80" /> : null}
+    </>
+  );
+
   return (
-    <span className="flex h-full flex-col overflow-hidden px-1.5 py-1 text-left leading-tight">
+    <span
+      className={cn(
+        'flex h-full flex-col overflow-hidden py-1 text-left leading-tight',
+        compact ? 'px-[3px]' : 'px-1.5',
+      )}
+    >
       <span className="flex items-center gap-1">
-        <span className="truncate font-condensed text-sm font-semibold">{formatCourseCode(course.code)}</span>
-        {locked ? <Lock aria-hidden className="size-3 shrink-0 opacity-70" /> : null}
-        {StatusIcon ? <StatusIcon aria-hidden className="size-3 shrink-0 opacity-80" /> : null}
+        <span
+          className={cn(
+            'truncate font-condensed font-semibold',
+            compact ? 'text-[0.6875rem] tracking-[-0.02em]' : 'text-sm',
+          )}
+        >
+          {formatCourseCode(course.code)}
+        </span>
+        {/* Narrow columns keep the full course code on the first line; icons move down. */}
+        {compact ? null : icons}
       </span>
-      <span className="truncate font-condensed text-xs opacity-80">
-        {t(`sections.kindShort.${section.kind}`)} {section.code}
+      <span
+        className={cn('flex items-center gap-1 font-condensed opacity-80', compact ? 'text-2xs' : 'text-xs')}
+      >
+        <span className="truncate">
+          {t(`sections.kindShort.${section.kind}`)} {section.code}
+        </span>
+        {compact ? icons : null}
       </span>
       {showDetails && meeting.location ? (
         <span className="truncate text-2xs opacity-75">
@@ -165,7 +189,9 @@ export function WeekTimetable({
     <div role="group" aria-label={t('timetable.label')} className="select-none">
       <div
         className="grid"
-        style={{ gridTemplateColumns: `2.75rem repeat(${range.days.length}, minmax(0, 1fr))` }}
+        style={{
+          gridTemplateColumns: `${isDesktop ? '2.75rem' : '2.25rem'} repeat(${range.days.length}, minmax(0, 1fr))`,
+        }}
       >
         <div aria-hidden className="sticky top-0 z-10 border-b border-line bg-surface" />
         {range.days.map((day) => (
@@ -183,7 +209,10 @@ export function WeekTimetable({
           {hours.map((h, i) => (
             <span
               key={h}
-              className="tabular absolute right-1.5 -translate-y-1/2 text-2xs text-ink-3"
+              className={cn(
+                'tabular absolute right-1.5 -translate-y-1/2 whitespace-nowrap text-ink-3',
+                isDesktop ? 'text-2xs' : 'right-1 text-[0.625rem]',
+              )}
               style={{ top: i * hourHeight }}
             >
               {i === 0 ? '' : formatTime(h * 60).replace(':00', '')}

@@ -31,7 +31,7 @@ function useArrowKeyNavigation(onPrev: () => void, onNext: () => void) {
 }
 
 /** Header, stats and timetable for the schedule being viewed, plus every non-result state. */
-export function ScheduleView() {
+export function ScheduleView({ showStatus = true }: { showStatus?: boolean }) {
   const { t } = useI18n();
   const term = useLoadedTerm();
   const selected = useSelectedCourses();
@@ -126,7 +126,7 @@ export function ScheduleView() {
           </Button>
           {schedule ? <ScoreBadge score={schedule.score} /> : null}
         </div>
-        <SolverStatus />
+        {showStatus ? <SolverStatus /> : null}
       </div>
 
       {result?.status === 'infeasible' ? (

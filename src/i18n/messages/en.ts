@@ -20,6 +20,7 @@ export const en = {
     themeLight: 'Switch to light theme',
     themeDark: 'Switch to dark theme',
     syntheticBadge: 'Demo data',
+    syntheticBadgeShort: 'Demo',
     syntheticTitle: 'This is synthetic demo data',
     syntheticBody:
       'Courses, sections, instructors, ratings and seat counts are generated for demonstration. They are not official uOttawa information and do not reflect real availability.',

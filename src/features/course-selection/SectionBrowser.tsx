@@ -1,4 +1,4 @@
-import { Ban, Lock, LockOpen, Undo2 } from 'lucide-react';
+import { Ban, Lock, LockOpen, TriangleAlert, Undo2 } from 'lucide-react';
 import type { Component, Course, Instructor, Section, Term } from '@/engine';
 import { Button } from '@/components/ui/button';
 import { AvailabilityBadge } from '@/features/availability/AvailabilityBadge';
@@ -61,6 +61,8 @@ function SectionRow({
   const { t } = useI18n();
   const locked = useWorkspaceStore((s) => s.settings.lockedSectionIds.includes(section.id));
   const excluded = useWorkspaceStore((s) => s.settings.excludedSectionIds.includes(section.id));
+  const { reservedSeats, restrictions } = section.availability;
+  const reserved = (reservedSeats !== null && reservedSeats > 0) || restrictions.length > 0;
 
   return (
     <li
@@ -89,6 +91,12 @@ function SectionRow({
         </div>
         <AvailabilityBadge availability={section.availability} />
       </div>
+      {reserved ? (
+        <p className="flex items-start gap-1 text-2xs text-warn">
+          <TriangleAlert aria-hidden className="mt-px size-3 shrink-0" />
+          {t('availability.reservedWarning')}
+        </p>
+      ) : null}
       <MeetingList meetings={section.meetings} term={term} />
       {section.instructorIds.length === 0 ? (
         <p className="text-xs text-ink-3">{t('sections.noInstructor')}</p>

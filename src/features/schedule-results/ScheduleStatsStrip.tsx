@@ -23,7 +23,7 @@ export function ScheduleStatsStrip({ stats }: { stats: ScheduleStats }) {
   return (
     <div>
       <h3 className="sr-only">{t('stats.heading')}</h3>
-      <dl className="grid grid-cols-3 gap-x-4 gap-y-2 sm:grid-cols-4 2xl:grid-cols-8">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4 2xl:grid-cols-8">
         <Stat
           label={t('stats.campusDays')}
           value={formatNumber(stats.campusDays, { maximumFractionDigits: 1 })}

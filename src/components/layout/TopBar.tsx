@@ -16,7 +16,8 @@ function DataNotice() {
     <Popover>
       <PopoverTrigger className="inline-flex h-7 items-center gap-1.5 rounded-md border border-warn/40 bg-warn-soft px-2 text-xs font-medium whitespace-nowrap text-warn hover:brightness-95">
         <FlaskConical aria-hidden className="size-3.5" />
-        {t('topBar.syntheticBadge')}
+        <span className="hidden sm:inline">{t('topBar.syntheticBadge')}</span>
+        <span className="sm:hidden">{t('topBar.syntheticBadgeShort')}</span>
       </PopoverTrigger>
       <PopoverContent align="end">
         <h2 className="text-sm font-semibold text-ink">{t('topBar.syntheticTitle')}</h2>
@@ -38,7 +39,7 @@ export function TopBar() {
   const terms = manifest.status === 'ready' ? manifest.data.terms : [];
 
   return (
-    <header className="flex h-13 shrink-0 items-center gap-3 border-b border-line bg-surface px-3 sm:px-4">
+    <header className="flex h-13 min-w-0 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 sm:gap-3 sm:px-4">
       <div className="flex items-center gap-2">
         <LogoMark className="size-6" />
         <h1 className="text-md font-semibold tracking-tight whitespace-nowrap text-ink">
@@ -52,7 +53,7 @@ export function TopBar() {
           value={termId ?? ''}
           disabled={terms.length === 0}
           onChange={(e) => setTerm(e.target.value)}
-          className="h-7 border-transparent bg-surface-2 text-sm font-medium hover:border-line-strong"
+          className="h-7 max-w-[9.5rem] border-transparent bg-surface-2 text-sm font-medium hover:border-line-strong sm:max-w-none"
         >
           {terms.map((term) => (
             <option key={term.id} value={term.id}>
@@ -61,7 +62,7 @@ export function TopBar() {
           ))}
         </NativeSelect>
       </label>
-      <div className="ml-auto flex items-center gap-1.5">
+      <div className="ml-auto flex shrink-0 items-center gap-1">
         <DataNotice />
         <Button
           variant="ghost"

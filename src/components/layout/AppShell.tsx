@@ -102,7 +102,7 @@ function DesktopWorkspace() {
             <Results orientation="horizontal" />
           </div>
         ) : null}
-        <ScheduleView />
+        <ScheduleView showStatus={!wide} />
       </main>
       {wide ? <ResultsRail /> : null}
     </div>
