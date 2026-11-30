@@ -14,6 +14,7 @@ function ResultItem({
   coursesByCode,
   selectedCourses,
   orientation,
+  onSelect,
 }: {
   schedule: Schedule;
   rank: number;
@@ -21,6 +22,7 @@ function ResultItem({
   coursesByCode: ReadonlyMap<string, Course>;
   selectedCourses: readonly SelectedCourse[];
   orientation: 'vertical' | 'horizontal';
+  onSelect?: (key: string) => void;
 }) {
   const { t, formatDuration, formatNumber } = useI18n();
   const select = useResultsStore((s) => s.selectSchedule);
@@ -34,7 +36,10 @@ function ResultItem({
       <button
         type="button"
         aria-current={selected ? 'true' : undefined}
-        onClick={() => select(schedule.key)}
+        onClick={() => {
+          select(schedule.key);
+          onSelect?.(schedule.key);
+        }}
         className={cn(
           'relative flex w-full items-center gap-3 rounded-md border px-2.5 py-2 text-left transition-colors',
           selected ? 'border-accent bg-accent-soft' : 'border-transparent hover:bg-surface-2',
@@ -74,12 +79,15 @@ export function ResultsList({
   coursesByCode,
   selectedCourses,
   orientation = 'vertical',
+  onSelect,
 }: {
   schedules: readonly Schedule[];
   selectedKey: string | null;
   coursesByCode: ReadonlyMap<string, Course>;
   selectedCourses: readonly SelectedCourse[];
   orientation?: 'vertical' | 'horizontal';
+  /** Called after a schedule is chosen, e.g. to switch to the timetable on phones. */
+  onSelect?: (key: string) => void;
 }) {
   const { t } = useI18n();
   const current =
@@ -102,6 +110,7 @@ export function ResultsList({
           coursesByCode={coursesByCode}
           selectedCourses={selectedCourses}
           orientation={orientation}
+          {...(onSelect ? { onSelect } : {})}
         />
       ))}
     </ol>

@@ -17,7 +17,9 @@ export function useBootstrap(): void {
   // Fall back to the first term when nothing is saved or the saved term is no longer offered.
   const terms = manifest.status === 'ready' ? manifest.data.terms : null;
   const validTermId = terms?.some((t) => t.id === termId) ? termId : (terms?.[0]?.id ?? null);
-  if (terms && validTermId !== termId && validTermId !== null) setTerm(validTermId);
+  useEffect(() => {
+    if (validTermId !== null && validTermId !== termId) setTerm(validTermId);
+  }, [validTermId, termId, setTerm]);
 
   useEffect(() => {
     if (validTermId) void loadTerm(validTermId);

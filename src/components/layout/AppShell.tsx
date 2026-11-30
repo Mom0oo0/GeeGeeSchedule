@@ -13,7 +13,13 @@ import { useResultsStore } from '@/stores/resultsStore';
 import { useLatestResult, useLoadedTerm, useSelectedCourses } from '@/stores/selectors';
 import { TopBar } from './TopBar';
 
-function Results({ orientation }: { orientation: 'vertical' | 'horizontal' }) {
+function Results({
+  orientation,
+  onSelect,
+}: {
+  orientation: 'vertical' | 'horizontal';
+  onSelect?: (key: string) => void;
+}) {
   const term = useLoadedTerm();
   const result = useLatestResult();
   const selected = useSelectedCourses();
@@ -26,6 +32,7 @@ function Results({ orientation }: { orientation: 'vertical' | 'horizontal' }) {
       coursesByCode={term.coursesByCode}
       selectedCourses={selected}
       orientation={orientation}
+      {...(onSelect ? { onSelect } : {})}
     />
   );
 }
@@ -136,13 +143,7 @@ function MobileWorkspace() {
         </h2>
         <SolverStatus />
         {/* Choosing an option jumps straight to its timetable. */}
-        <div
-          onClickCapture={(e) => {
-            if ((e.target as HTMLElement).closest('button')) setTimeout(() => setTab('schedule'), 0);
-          }}
-        >
-          <Results orientation="vertical" />
-        </div>
+        <Results orientation="vertical" onSelect={() => setTab('schedule')} />
         {count === 0 ? <p className="text-sm text-ink-2">{t('results.emptyBody')}</p> : null}
       </div>
     ),
