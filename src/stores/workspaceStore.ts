@@ -124,14 +124,35 @@ export const useWorkspaceStore = create<WorkspaceStore>()((set, get) => {
 /** Persist on change, coalesced so a burst of edits is written once. */
 const SAVE_DELAY_MS = 250;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
-useWorkspaceStore.subscribe((state) => {
+
+function saveNow(): void {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    saveWorkspace({
-      version: PERSIST_VERSION,
-      termId: state.termId,
-      selections: state.selections,
-      settings: state.settings,
-    });
-  }, SAVE_DELAY_MS);
+  saveTimer = undefined;
+  const state = useWorkspaceStore.getState();
+  saveWorkspace({
+    version: PERSIST_VERSION,
+    termId: state.termId,
+    selections: state.selections,
+    settings: state.settings,
+  });
+}
+
+useWorkspaceStore.subscribe(() => {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, SAVE_DELAY_MS);
 });
+
+/**
+ * A change made just before the page is closed, reloaded or put in the background must not be lost
+ * to the delay above, so a pending save is written at once. `pagehide` covers closing and reloading;
+ * `visibilitychange` covers phones, where a backgrounded tab may be discarded without `pagehide`.
+ */
+function flushPendingSave(): void {
+  if (saveTimer !== undefined) saveNow();
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', flushPendingSave);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushPendingSave();
+  });
+}
