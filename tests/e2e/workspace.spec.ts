@@ -89,15 +89,21 @@ test.describe('desktop workspace', () => {
     }
   });
 
-  test('explains why no schedule exists instead of showing nothing', async ({ page }) => {
+  test('says so plainly when no schedule fits, and recovers when the requirement is relaxed', async ({
+    page,
+  }) => {
     await openApp(page);
     // ENG 1112 only meets on Fridays in the synthetic dataset.
     await addCourse(page, 'ENG 1112', /ENG 1112/);
     await page.getByRole('tab', { name: 'Preferences' }).click();
+    // Days to keep free run Monday to Saturday: some course components meet on Saturdays.
+    await expect(page.getByRole('button', { name: 'Saturday', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
     await page.getByRole('button', { name: 'Friday', exact: true }).click();
     await page.getByRole('radio', { name: 'Require' }).first().click();
-    await expect(page.getByRole('heading', { name: 'No schedule fits every requirement' })).toBeVisible();
-    await expect(page.getByText(/sections? removed: required days off/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'No schedule found' })).toBeVisible();
 
     // Relaxing the requirement back to a preference restores schedules, and says what is not met.
     await page.getByRole('radio', { name: 'Prefer' }).first().click();
@@ -105,18 +111,18 @@ test.describe('desktop workspace', () => {
     await expect(page.getByText(/Not met:.*class on a day you wanted off/)).toBeVisible();
   });
 
-  test('marks waitlisted schedules, and open-seats-only leaves none', async ({ page }) => {
+  test('marks schedules with a full section, and open-sections-only leaves none', async ({ page }) => {
     await openApp(page);
     await page.getByRole('button', { name: /Second-year Software Engineering 5 courses/ }).click();
     const all = page.getByRole('list', { name: 'All schedules' });
-    // Waitlists are accepted by default: such schedules are listed and marked, not hidden.
-    await expect(all.getByText('Waitlist', { exact: true }).first()).toBeVisible();
-    const withWaitlists = await all.getByRole('button').count();
+    // Full sections are included by default: such schedules are listed and marked, not hidden.
+    await expect(all.getByText('Full section', { exact: true }).first()).toBeVisible();
+    const withFull = await all.getByRole('button').count();
 
     await page.getByRole('tab', { name: 'Preferences' }).click();
-    await page.getByRole('radio', { name: 'Open seats only' }).click();
-    await expect(all.getByText('Waitlist', { exact: true })).toHaveCount(0);
-    expect(await all.getByRole('button').count()).toBeLessThan(withWaitlists);
+    await page.getByRole('radio', { name: 'Open sections only' }).click();
+    await expect(all.getByText('Full section', { exact: true })).toHaveCount(0);
+    expect(await all.getByRole('button').count()).toBeLessThan(withFull);
   });
 
   test('adds one unavailable time for several days with a reason', async ({ page }) => {

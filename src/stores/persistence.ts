@@ -9,8 +9,8 @@ import { DEFAULT_SETTINGS } from '@/lib/settings/settings';
 
 export const STORAGE_KEY = 'geegee:workspace';
 export const LOCALE_KEY = 'geegee:locale';
-/** Version 2: goals replace weights, sections are included/preferred/removed per course. */
-export const PERSIST_VERSION = 2;
+/** Version 3: the seat setting is open sections only, or full sections included. */
+export const PERSIST_VERSION = 3;
 export const MAX_SELECTED_COURSES = 12;
 export const COURSE_COLOR_COUNT = 8;
 const MAX_SECTION_CHOICES = 200;
@@ -23,14 +23,14 @@ const day = z
   .max(6)
   .transform((d) => d as DayOfWeek);
 const id = z.string().min(1).max(64);
-const courseCode = z.string().regex(/^[A-Z]{3}\d{4}[A-Z]?$/);
+const courseCode = z.string().regex(/^[A-Z]{3}\d{4,5}[A-Z]?$/);
 
 const settingsSchema = z.object({
   goals: z.object({ fewerDays: z.boolean(), compactDays: z.boolean() }),
   startTime: z.object({ minutes, strictness: z.enum(['off', 'prefer', 'require']) }),
   endTime: z.object({ minutes, strictness: z.enum(['off', 'prefer', 'require']) }),
   daysOff: z.object({ days: z.array(day).max(7), strictness: z.enum(['prefer', 'require']) }),
-  availabilityMode: z.enum(['open-only', 'allow-waitlist']),
+  availabilityMode: z.enum(['open-only', 'include-full']),
   blockedTimes: z
     .array(
       z

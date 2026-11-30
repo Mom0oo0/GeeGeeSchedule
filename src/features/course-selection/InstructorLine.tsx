@@ -28,9 +28,7 @@ export function InstructorLine({
           </span>
           <span className="text-ink-3">({tn('instructors.reviews', rating.reviewCount)})</span>
         </span>
-      ) : (
-        <span className="text-xs text-ink-3">{t('instructors.noRating')}</span>
-      )}
+      ) : null}
     </div>
   );
 }

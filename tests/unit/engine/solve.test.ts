@@ -204,6 +204,37 @@ describe('solve', () => {
     );
   });
 
+  it('handles a lab that is shared by every lecture group', () => {
+    const lab = section({ id: 'X-Z01', kind: 'LAB', meetings: [timed(2, '13:00', '15:50')] });
+    const shared = course('X', [
+      {
+        id: 'A',
+        components: [
+          { sections: [section({ id: 'X-A00', meetings: [timed(0, '10:00', '11:20')] })] },
+          { kind: 'LAB', sections: [lab] },
+        ],
+      },
+      {
+        id: 'B',
+        components: [
+          { sections: [section({ id: 'X-B00', meetings: [timed(1, '10:00', '11:20')] })] },
+          { kind: 'LAB', sections: [lab] },
+        ],
+      },
+    ]);
+    const result = solve(problem({ courses: [shared] }));
+    expect(result.schedules.map((s) => [s.number, s.key])).toEqual([
+      [1, 'X-A00|X-Z01'],
+      [2, 'X-B00|X-Z01'],
+    ]);
+    // Removing the shared lab removes it from every group; preferring it satisfies every group.
+    expect(solve(problem({ courses: [shared], constraints: { excludedSectionIds: ['X-Z01'] } })).status).toBe(
+      'infeasible',
+    );
+    const preferred = solve(problem({ courses: [shared], preferences: { preferredSectionIds: ['X-Z01'] } }));
+    expect(preferred.ranked.map((s) => s.measures.sectionMisses)).toEqual([0, 0]);
+  });
+
   it('rejects duplicate course requests and invalid limits', () => {
     const c = simpleCourse('X', [section({ id: 'X-A00', meetings: [timed(0, '10:00', '11:00')] })]);
     expect(() => solve(problem({ courses: [c, c] }))).toThrow(/more than once/);

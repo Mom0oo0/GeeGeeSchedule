@@ -4,6 +4,7 @@ import type { DayOfWeek, Instructor, Term } from '@/engine';
 import { Dialog, SheetContent } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { formatCourseCode } from '@/data/catalog/search';
+import { useKindLabel } from '@/features/course-selection/kindLabel';
 import { useSectionChoice } from '@/features/course-selection/useSectionChoice';
 import type { ResolvedCourse } from '@/features/schedule-results/resolveSchedule';
 import { DESKTOP_QUERY, useMediaQuery } from '@/hooks/useMediaQuery';
@@ -62,7 +63,7 @@ function EventBlock({ event, compact }: { event: TimetableEvent; compact: boolea
         className={cn('flex items-center gap-1 font-condensed opacity-80', compact ? 'text-2xs' : 'text-xs')}
       >
         <span className="truncate">
-          {t(`sections.kindShort.${section.kind}`)} {section.code}
+          {section.kind} {section.code}
         </span>
         {compact ? icons : null}
       </span>
@@ -96,11 +97,12 @@ function EventButton({
   isDesktop: boolean;
 }) {
   const { t, dayName, formatTime } = useI18n();
+  const kindLabel = useKindLabel();
   const { meeting, section, course } = event;
   // Visible text stays the start of the accessible name (WCAG 2.5.3); day, time and room are
   // appended for screen readers.
   const srDetails = t('timetable.eventDetails', {
-    kind: t(`sections.kind.${section.kind}`),
+    kind: kindLabel(section.kind),
     day: dayName(meeting.day),
     start: formatTime(meeting.start),
     end: formatTime(meeting.end),
@@ -317,7 +319,7 @@ export function UnscheduledList({ courses }: { courses: readonly ResolvedCourse[
             )}
           >
             <span className="font-condensed font-semibold">{formatCourseCode(rc.course.code)}</span>{' '}
-            {t(`sections.kindShort.${section.kind}`)} {section.code}
+            {section.kind} {section.code}
             <span className="ml-1.5 opacity-80">{tba ? t('sections.tba') : t('sections.async')}</span>
           </li>
         ))}

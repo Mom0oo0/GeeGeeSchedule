@@ -365,7 +365,7 @@ describe('reference solver: structure (H1) and problem shape', () => {
 
 describe('reference solver: cancelled and excluded sections (H3, H4)', () => {
   it('H3 rejects a cancelled section in both modes', () => {
-    for (const availabilityMode of ['open-only', 'allow-waitlist'] as const) {
+    for (const availabilityMode of ['open-only', 'include-full'] as const) {
       const p = single({ availability: { status: 'cancelled' } }, { constraints: { availabilityMode } });
       // The §5.1 table also makes a cancelled section inadmissible, so H9 is reported with H3.
       expect(violations(p)).toEqual(['H3', 'H9']);
@@ -578,21 +578,26 @@ describe('reference solver: time constraints (H5–H8)', () => {
 });
 
 describe('reference solver: availability (H9)', () => {
-  // scheduling-semantics.md §5.1, transcribed by hand.
+  // scheduling-semantics.md §5.1, transcribed by hand, one line per row of the document's table:
+  //   open yes/yes, waitlist no/yes, closed no/yes, unknown yes/yes, cancelled no (H3)/no (H3).
   const TABLE: Record<AvailabilityStatus, Record<AvailabilityMode, boolean>> = {
-    open: { 'open-only': true, 'allow-waitlist': true },
-    waitlist: { 'open-only': false, 'allow-waitlist': true },
-    closed: { 'open-only': false, 'allow-waitlist': false },
-    unknown: { 'open-only': true, 'allow-waitlist': true },
-    cancelled: { 'open-only': false, 'allow-waitlist': false },
+    open: { 'open-only': true, 'include-full': true },
+    waitlist: { 'open-only': false, 'include-full': true },
+    closed: { 'open-only': false, 'include-full': true },
+    unknown: { 'open-only': true, 'include-full': true },
+    cancelled: { 'open-only': false, 'include-full': false },
   };
   const rows = (Object.keys(TABLE) as AvailabilityStatus[]).flatMap((status) =>
-    (['open-only', 'allow-waitlist'] as const).map((mode) => ({
+    (['open-only', 'include-full'] as const).map((mode) => ({
       status,
       mode,
       admissible: TABLE[status][mode],
     })),
   );
+
+  it('covers every cell of the table', () => {
+    expect(rows).toHaveLength(10);
+  });
 
   it.each(rows)('$status in $mode → admissible $admissible', ({ status, mode, admissible }) => {
     const p = single({ availability: { status } }, { constraints: { availabilityMode: mode } });
@@ -618,6 +623,11 @@ describe('reference solver: availability (H9)', () => {
     expect(
       violations(single({ availability: { status: 'waitlist', waitlistCapacity: 10, waitlistSize: 10 } })),
     ).toEqual([]);
+    // In the default include-full mode a closed section is admissible, with or without free seats.
+    expect(violations(single({ availability: { status: 'closed', capacity: 50, enrolled: 50 } }))).toEqual(
+      [],
+    );
+    expect(violations(single({ availability: { status: 'closed', capacity: 50, enrolled: 0 } }))).toEqual([]);
     expect(
       violations(single({ availability: { status: 'unknown', capacity: null, enrolled: null } }, openOnly)),
     ).toEqual([]);
@@ -636,9 +646,11 @@ describe('reference solver: availability (H9)', () => {
       'C-open',
       'C-unknown',
     ]);
-    expect(keys(problem([c], { constraints: { availabilityMode: 'allow-waitlist' } }))).toEqual([
+    // include-full keeps the waitlisted and the closed section; only the cancelled one goes (H3).
+    expect(keys(problem([c], { constraints: { availabilityMode: 'include-full' } }))).toEqual([
       'C-wl',
       'C-open',
+      'C-closed',
       'C-unknown',
     ]);
   });
@@ -1264,9 +1276,20 @@ describe('reference solver: measures', () => {
       expect(result.ranked.map((s) => s.number)).toEqual([1, 2, 3]);
     });
 
-    it('still counts a preferred section that is inadmissible (closed)', () => {
-      const p = problem([fixtureP({ availability: { status: 'closed' } })], prefer('C-A00'));
+    it('still counts a preferred section that is inadmissible (closed, open-only)', () => {
+      // A closed section is inadmissible only in open-only mode (§5.1).
+      const p = problem([fixtureP({ availability: { status: 'closed' } })], {
+        ...prefer('C-A00'),
+        constraints: { availabilityMode: 'open-only' },
+      });
+      // Valid: A10+A01, A10+A02, B00+B01; none contains the preferred lecture.
       expect(misses(p)).toEqual([1, 1, 1]);
+    });
+
+    it('a preferred closed section can be chosen in include-full mode', () => {
+      const p = problem([fixtureP({ availability: { status: 'closed' } })], prefer('C-A00'));
+      // All five schedules of fixture P are valid; the first two contain C-A00.
+      expect(misses(p)).toEqual([0, 0, 1, 1, 1]);
     });
 
     it('still counts a preferred section that is cancelled', () => {
@@ -1578,9 +1601,10 @@ describe('reference solver: order', () => {
     expect(result.ranked.map((s) => s.number)).toEqual([3, 4, 1, 2]);
   });
 
-  it('never ranks a waitlisted or unknown-seat section lower', () => {
+  it('never ranks a full, waitlisted or unknown-seat section lower', () => {
     const c = simpleCourse(
       'CCC',
+      section('C-full', { availability: { status: 'closed', capacity: 50, enrolled: 50 } }),
       section('C-wl', { availability: { status: 'waitlist', waitlistCapacity: 10, waitlistSize: 10 } }),
       section('C-unknown', { availability: { status: 'unknown' } }),
       section('C-open'),
@@ -1589,7 +1613,7 @@ describe('reference solver: order', () => {
       referenceSolve(
         problem([c], { preferences: { goals: { fewerDays: true, compactDays: true } } }),
       ).ranked.map((s) => s.key),
-    ).toEqual(['C-wl', 'C-unknown', 'C-open']);
+    ).toEqual(['C-full', 'C-wl', 'C-unknown', 'C-open']);
   });
 
   it('ignores instructor, language and delivery', () => {

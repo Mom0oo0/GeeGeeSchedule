@@ -1,12 +1,13 @@
 import { Star, TriangleAlert } from 'lucide-react';
 import { ToggleGroup } from 'radix-ui';
-import type { Course, Instructor, Section, Term } from '@/engine';
+import type { Component, Course, Instructor, Section, Term } from '@/engine';
 import { AvailabilityBadge } from '@/features/availability/AvailabilityBadge';
 import { useI18n, type MessageKey } from '@/i18n';
 import { cn } from '@/lib/cn';
 import type { SectionChoice } from '@/lib/settings/settings';
 import { useWorkspaceStore } from '@/stores/workspaceStore';
 import { InstructorLine } from './InstructorLine';
+import { useKindLabel } from './kindLabel';
 import { MeetingList } from './MeetingList';
 import { useSectionChoice, type ChoiceValue } from './useSectionChoice';
 
@@ -15,7 +16,8 @@ const LANGUAGE_KEY: Record<Section['language'], MessageKey> = {
   fr: 'courses.languageFr',
   bilingual: 'courses.languageBilingual',
 };
-const DELIVERY_KEY: Record<Section['delivery'], MessageKey> = {
+// Shown only when the data source says how a section is taught.
+const DELIVERY_KEY: Partial<Record<Section['delivery'], MessageKey>> = {
   'in-person': 'sections.inPerson',
   online: 'sections.online',
   hybrid: 'sections.hybrid',
@@ -90,7 +92,9 @@ function SectionRow({
               {section.code}
             </span>
             <span className="truncate text-xs text-ink-3">
-              {t(LANGUAGE_KEY[section.language])}, {t(DELIVERY_KEY[section.delivery])}
+              {[LANGUAGE_KEY[section.language], DELIVERY_KEY[section.delivery]]
+                .flatMap((key) => (key ? [t(key)] : []))
+                .join(', ')}
             </span>
           </div>
           <AvailabilityBadge availability={section.availability} />
@@ -115,6 +119,58 @@ function SectionRow({
   );
 }
 
+interface SharedComponent {
+  readonly component: Component;
+  readonly groupIds: readonly string[];
+}
+
+/**
+ * Components listed in more than one group with exactly the same sections, for example labs that
+ * are open to every lecture group. They are shown once, apart from the groups.
+ */
+function sharedComponents(course: Course): SharedComponent[] {
+  const bySignature = new Map<string, { component: Component; groupIds: string[] }>();
+  for (const group of course.sectionGroups) {
+    for (const component of group.components) {
+      const signature = `${component.kind}:${component.sections.map((s) => s.id).join(',')}`;
+      const entry = bySignature.get(signature);
+      if (entry) entry.groupIds.push(group.id);
+      else bySignature.set(signature, { component, groupIds: [group.id] });
+    }
+  }
+  return [...bySignature.values()].filter((entry) => entry.groupIds.length > 1);
+}
+
+function ComponentBlock({
+  courseCode,
+  component,
+  instructors,
+  term,
+}: {
+  courseCode: string;
+  component: Component;
+  instructors: Readonly<Record<string, Instructor>>;
+  term: Term | null;
+}) {
+  const kindLabel = useKindLabel();
+  return (
+    <div className="mb-2 rounded-md border border-line px-2.5">
+      <h5 className="pt-2 text-xs font-medium text-ink-3">{kindLabel(component.kind)}</h5>
+      <ul>
+        {component.sections.map((section) => (
+          <SectionRow
+            key={section.id}
+            courseCode={courseCode}
+            section={section}
+            instructors={instructors}
+            term={term}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** Every section of a course, grouped as uOttawa publishes them: group letter, then component. */
 export function SectionBrowser({
   course,
@@ -126,30 +182,57 @@ export function SectionBrowser({
   term: Term | null;
 }) {
   const { t } = useI18n();
+  const shared = sharedComponents(course);
+  const isShared = (component: Component) => shared.some((entry) => entry.component === component);
+  const allGroups = course.sectionGroups.length;
   return (
     <div className="flex flex-col gap-3 pt-2">
       <p className="text-xs text-ink-3">{t('sections.hint')}</p>
-      {course.sectionGroups.map((group) => (
-        <section key={group.id} aria-label={t('sections.group', { id: group.id })}>
-          <h4 className="mb-1 text-xs font-semibold text-ink-2">{t('sections.group', { id: group.id })}</h4>
-          {group.components.map((component) => (
-            <div key={component.kind} className="mb-2 rounded-md border border-line px-2.5">
-              <h5 className="pt-2 text-xs font-medium text-ink-3">{t(`sections.kind.${component.kind}`)}</h5>
-              <ul>
-                {component.sections.map((section) => (
-                  <SectionRow
-                    key={section.id}
-                    courseCode={course.code}
-                    section={section}
-                    instructors={instructors}
-                    term={term}
-                  />
-                ))}
-              </ul>
-            </div>
-          ))}
-        </section>
-      ))}
+      {course.sectionGroups.map((group) => {
+        // A shared component is one object listed in several groups; show only the group's own here.
+        const own = group.components.filter(
+          (component) =>
+            !shared.some(
+              (entry) =>
+                entry.component.kind === component.kind &&
+                entry.groupIds.includes(group.id) &&
+                entry.component.sections.length === component.sections.length &&
+                entry.component.sections.every((s, i) => s.id === component.sections[i]?.id),
+            ) && !isShared(component),
+        );
+        if (own.length === 0) return null;
+        return (
+          <section key={group.id} aria-label={t('sections.group', { id: group.id })}>
+            <h4 className="mb-1 text-xs font-semibold text-ink-2">{t('sections.group', { id: group.id })}</h4>
+            {own.map((component) => (
+              <ComponentBlock
+                key={component.kind}
+                courseCode={course.code}
+                component={component}
+                instructors={instructors}
+                term={term}
+              />
+            ))}
+          </section>
+        );
+      })}
+      {shared.map(({ component, groupIds }) => {
+        const label =
+          groupIds.length === allGroups
+            ? t('sections.sharedAll')
+            : t('sections.sharedSome', { ids: groupIds.join(', ') });
+        return (
+          <section key={`${component.kind}-${groupIds.join('')}`} aria-label={label}>
+            <h4 className="mb-1 text-xs font-semibold text-ink-2">{label}</h4>
+            <ComponentBlock
+              courseCode={course.code}
+              component={component}
+              instructors={instructors}
+              term={term}
+            />
+          </section>
+        );
+      })}
     </div>
   );
 }

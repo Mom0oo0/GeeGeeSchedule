@@ -59,6 +59,8 @@ export interface I18n {
   dayName: (day: DayOfWeek, width?: 'long' | 'short' | 'narrow') => string;
   formatNumber: (value: number, options?: Intl.NumberFormatOptions) => string;
   formatDateTime: (iso: string) => string;
+  /** Day and month only, for compact labels. */
+  formatDate: (iso: string) => string;
 }
 
 // 2024-01-01 is a Monday, so day 0 maps to Monday.
@@ -72,6 +74,11 @@ export function createI18n(locale: Locale): I18n {
   const dateTimeFormat = new Intl.DateTimeFormat(intl, {
     dateStyle: 'medium',
     timeStyle: 'short',
+    timeZone: 'America/Toronto',
+  });
+  const dateFormat = new Intl.DateTimeFormat(intl, {
+    month: 'short',
+    day: 'numeric',
     timeZone: 'America/Toronto',
   });
   const dayFormats = {
@@ -98,6 +105,10 @@ export function createI18n(locale: Locale): I18n {
     formatTime: (minutes) => timeFormat.format(new Date(Date.UTC(2024, 0, 1, 0, minutes))),
     dayName: (day, width = 'long') => dayFormats[width].format(new Date(MONDAY_UTC + day * 86_400_000)),
     formatNumber: (value, options) => new Intl.NumberFormat(intl, options).format(value),
+    formatDate: (iso) => {
+      const date = new Date(iso);
+      return Number.isNaN(date.getTime()) ? iso : dateFormat.format(date);
+    },
     formatDateTime: (iso) => {
       const date = new Date(iso);
       return Number.isNaN(date.getTime()) ? iso : dateTimeFormat.format(date);

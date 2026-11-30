@@ -13,7 +13,8 @@ export interface HardConstraints {
   readonly availabilityMode: AvailabilityMode;
 }
 
-export type AvailabilityMode = 'open-only' | 'allow-waitlist';
+/** `include-full` also admits sections that are full or have a waitlist (docs/scheduling-semantics.md §5.1). */
+export type AvailabilityMode = 'open-only' | 'include-full';
 
 export interface TimeBlock {
   readonly day: DayOfWeek;

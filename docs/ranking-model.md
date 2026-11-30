@@ -95,7 +95,7 @@ When the search is cut short (`partial`, scheduling-semantics.md §6.3), `ranked
 - Date ranges are ignored (§2). Half-term sections are measured as if they ran all term.
 - `missed` counts days, not minutes: starting 5 minutes early and 2 hours early are the same single miss.
 - `days` counts any day with a scheduled class, including a day with only online classes.
-- Seat status never affects the order. Waitlisted sections are marked in the interface instead.
+- Seat status never affects the order. Full and waitlisted sections are marked in the interface instead.
 - Professor ratings never affect the order. They are shown beside each section so the student can prefer or remove sections.
 
 ## 7. Clarifications

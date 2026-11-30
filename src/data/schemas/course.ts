@@ -15,7 +15,10 @@ import {
 
 /** Schemas mirroring src/engine/types/model.ts. Cross-record integrity lives in termDataset.ts. */
 
-export const componentKindSchema = z.enum(['LEC', 'LAB', 'TUT', 'DGD', 'SEM', 'WRK', 'STG']);
+/** A uOttawa component code such as LEC, LAB, TUT, DGD, SEM, REC. New codes need no schema change. */
+export const componentKindSchema = z
+  .string()
+  .regex(/^[A-Z]{2,4}$/, 'Component kinds look like "LEC" or "LAB"');
 
 export const locationSchema = z.object({
   campus: text(LIMITS.shortText),
@@ -68,7 +71,7 @@ export const sectionSchema = z.object({
     .max(LIMITS.instructorsPerSection)
     .refine((ids) => new Set(ids).size === ids.length, 'Duplicate instructor ID in section'),
   language: z.enum(['en', 'fr', 'bilingual']),
-  delivery: z.enum(['in-person', 'online', 'hybrid']),
+  delivery: z.enum(['in-person', 'online', 'hybrid', 'unknown']),
   meetings: z.array(meetingSchema).min(1).max(LIMITS.meetingsPerSection),
   availability: availabilitySchema,
 });
@@ -93,7 +96,7 @@ export const componentSchema = z
   });
 
 export const sectionGroupSchema = z.object({
-  id: z.string().regex(/^[A-Z0-9]{1,4}$/, 'Group IDs look like "A"'),
+  id: z.string().regex(/^[A-Z0-9]{1,6}$/, 'Group IDs look like "A"'),
   components: z.array(componentSchema).min(1).max(LIMITS.componentsPerGroup),
 });
 
@@ -101,9 +104,9 @@ export const courseSchema = z
   .object({
     code: courseCodeSchema,
     title: text(LIMITS.title),
-    credits: z.number().min(0).max(LIMITS.maxCredits),
-    faculty: text(LIMITS.shortText),
-    department: text(LIMITS.shortText),
+    credits: z.number().min(0).max(LIMITS.maxCredits).nullable(),
+    faculty: text(LIMITS.shortText).exactOptional(),
+    department: text(LIMITS.shortText).exactOptional(),
     description: text(LIMITS.description).exactOptional(),
     sectionGroups: z.array(sectionGroupSchema).min(1).max(LIMITS.groupsPerCourse),
   })

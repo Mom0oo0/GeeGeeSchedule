@@ -20,7 +20,7 @@ const MAX_INTEGRITY_ISSUES = 50;
 /**
  * One term's course offering. Field-level rules live in the element schemas; this adds the
  * cross-record rules the engine relies on (docs/scheduling-semantics.md §2): unique course
- * codes, section IDs unique across the whole term, and resolvable instructor references.
+ * codes, section IDs that belong to one course only, and resolvable instructor references.
  */
 export const termDatasetSchema = z
   .object({
@@ -44,35 +44,30 @@ export const termDatasetSchema = z
       instructorIds.add(instructor.id);
     });
 
-    const { startDate: termStart, endDate: termEnd } = dataset.term;
     const courseCodes = new Set<string>();
-    const sectionIds = new Set<string>();
+    /** Section ID to the course that owns it. */
+    const sectionOwner = new Map<string, number>();
 
     dataset.courses.forEach((course, c) => {
       if (courseCodes.has(course.code)) report(['courses', c, 'code'], `Duplicate course ${course.code}`);
       courseCodes.add(course.code);
 
       course.sectionGroups.forEach((group, g) => {
+        // A section may be listed in several groups of its course (a lab shared by all lecture
+        // groups), but only once within a group and never in another course.
+        const inGroup = new Set<string>();
         group.components.forEach((component, k) => {
           component.sections.forEach((section, s) => {
             const path = ['courses', c, 'sectionGroups', g, 'components', k, 'sections', s];
-            if (sectionIds.has(section.id)) report([...path, 'id'], `Duplicate section ID ${section.id}`);
-            sectionIds.add(section.id);
+            const owner = sectionOwner.get(section.id);
+            if (inGroup.has(section.id) || (owner !== undefined && owner !== c)) {
+              report([...path, 'id'], `Duplicate section ID ${section.id}`);
+            }
+            inGroup.add(section.id);
+            sectionOwner.set(section.id, c);
 
             section.instructorIds.forEach((id, n) => {
               if (!instructorIds.has(id)) report([...path, 'instructorIds', n], `Unknown instructor ${id}`);
-            });
-
-            // A date range outside the term usually means sections from another term leaked in,
-            // which would put calendar exports and odd/even week numbering in the wrong place.
-            section.meetings.forEach((meeting, m) => {
-              if (meeting.type !== 'timed') return;
-              for (const key of ['startDate', 'endDate'] as const) {
-                const date = meeting[key];
-                if (date !== undefined && (date < termStart || date > termEnd)) {
-                  report([...path, 'meetings', m, key], `Meeting ${key} ${date} is outside the term`);
-                }
-              }
             });
           });
         });

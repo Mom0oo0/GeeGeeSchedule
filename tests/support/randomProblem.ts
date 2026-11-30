@@ -444,7 +444,7 @@ function constraints(
       : null,
     availabilityMode: rng.weighted([
       ['open-only', 35],
-      ['allow-waitlist', 65],
+      ['include-full', 65],
     ] as const),
   };
 }
@@ -475,6 +475,19 @@ function preferences(rng: Rng, sectionIds: readonly string[], slots: readonly Sl
   };
 }
 
+/** Lists the last component of the first group in every other group too, as the same sections. */
+function withSharedComponent(course: Course): Course {
+  const [lead, ...others] = course.sectionGroups;
+  const shared = lead?.components[lead.components.length - 1];
+  if (!lead || !shared || lead.components.length < 2 || shared.sections.length > 2 || others.length === 0) {
+    return course;
+  }
+  return {
+    ...course,
+    sectionGroups: [lead, ...others.map((g) => ({ ...g, components: [...g.components, shared] }))],
+  };
+}
+
 export function randomProblem(seed: number, size: Partial<RandomProblemSize> = {}): ScheduleProblem {
   const rng = new Rng(seed);
   const resolved = { ...DEFAULT_RANDOM_PROBLEM_SIZE, ...size };
@@ -485,9 +498,14 @@ export function randomProblem(seed: number, size: Partial<RandomProblemSize> = {
   const harsh = rng.chance(0.5);
   const slots = new SlotPool(rng, harsh ? 0.35 : 0.2);
   const usedCodes = new Set<string>();
-  const courses = shapes.map((shape) =>
+  const built = shapes.map((shape) =>
     buildCourse(rng, slots, courseCode(rng, usedCodes), shape, resolved, harsh),
   );
+  // In about a third of problems the first course has a component shared by all of its groups
+  // (real data has labs that are open to every lecture group). Only one course, and only a small
+  // component, so the number of combinations at most doubles.
+  const share = rng.chance(0.35);
+  const courses = built.map((course, i) => (i === 0 && share ? withSharedComponent(course) : course));
   const sectionIds = courses.flatMap((c) =>
     c.sectionGroups.flatMap((g) => g.components.flatMap((comp) => comp.sections.map((s) => s.id))),
   );

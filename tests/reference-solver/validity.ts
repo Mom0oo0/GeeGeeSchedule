@@ -105,13 +105,16 @@ export const violatesLatestEnd: Check = (problem, combination) => {
   return timedMeetings(combination).some((meeting) => meeting.end > latest);
 };
 
-/** §5.1 table, transcribed cell by cell. The cancelled row reads "no (H3)": inadmissible in both modes. */
+/**
+ * §5.1 table, transcribed cell by cell in the document's row order. `include-full` keeps full (`closed`) and
+ * waitlisted sections. The cancelled row reads "no (H3)": inadmissible in both modes.
+ */
 const ADMISSIBILITY: Readonly<Record<AvailabilityStatus, Readonly<Record<AvailabilityMode, boolean>>>> = {
-  open: { 'open-only': true, 'allow-waitlist': true },
-  waitlist: { 'open-only': false, 'allow-waitlist': true },
-  closed: { 'open-only': false, 'allow-waitlist': false },
-  unknown: { 'open-only': true, 'allow-waitlist': true },
-  cancelled: { 'open-only': false, 'allow-waitlist': false },
+  open: { 'open-only': true, 'include-full': true },
+  waitlist: { 'open-only': false, 'include-full': true },
+  closed: { 'open-only': false, 'include-full': true },
+  unknown: { 'open-only': true, 'include-full': true },
+  cancelled: { 'open-only': false, 'include-full': false },
 };
 
 export function isAdmissible(section: Section, mode: AvailabilityMode): boolean {

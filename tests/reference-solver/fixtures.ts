@@ -90,7 +90,7 @@ export const PERMISSIVE_CONSTRAINTS: HardConstraints = {
   requiredDaysOff: [],
   earliestStart: null,
   latestEnd: null,
-  availabilityMode: 'allow-waitlist',
+  availabilityMode: 'include-full',
 };
 
 /** No goals and no preferences, so ranking is not active unless a test opts in. */

@@ -22,10 +22,15 @@ export type WeekPattern = 'every' | 'odd' | 'even';
 
 export type Language = 'en' | 'fr' | 'bilingual';
 
-export type DeliveryMode = 'in-person' | 'online' | 'hybrid';
+/** `unknown` when the data source does not publish how a section is taught. */
+export type DeliveryMode = 'in-person' | 'online' | 'hybrid' | 'unknown';
 
-/** uOttawa component kinds. Lecture, laboratory, tutorial, discussion group, seminar, workshop, internship. */
-export type ComponentKind = 'LEC' | 'LAB' | 'TUT' | 'DGD' | 'SEM' | 'WRK' | 'STG';
+/**
+ * uOttawa component code as published: LEC (lecture), LAB, TUT, DGD (discussion group), SEM, and
+ * others such as REC (research) or TLB (theory and laboratory). The engine treats it as an opaque
+ * label: one section is chosen per component, whatever its kind.
+ */
+export type ComponentKind = string;
 
 export interface Location {
   readonly campus: string;
@@ -104,9 +109,10 @@ export interface Course {
   /** Normalized code without spaces, e.g. "CSI2110". */
   readonly code: string;
   readonly title: string;
-  readonly credits: number;
-  readonly faculty: string;
-  readonly department: string;
+  /** Units, or null when the data source does not publish them. */
+  readonly credits: number | null;
+  readonly faculty?: string;
+  readonly department?: string;
   readonly description?: string;
   readonly sectionGroups: readonly SectionGroup[];
 }

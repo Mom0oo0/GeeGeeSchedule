@@ -13,7 +13,7 @@ describe('toEngineInputs', () => {
       requiredDaysOff: [],
       earliestStart: null,
       latestEnd: null,
-      availabilityMode: 'allow-waitlist',
+      availabilityMode: 'include-full',
     });
     expect(isRankingActive(preferences)).toBe(false);
   });

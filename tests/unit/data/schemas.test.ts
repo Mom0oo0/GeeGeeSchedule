@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import type { Course, Instructor, Meeting, Section, Term } from '@/engine/types';
 import { generateDemoDataset, generateDemoManifest } from '@/data/mocks';
-import { parseManifest, parseTermDataset } from '@/data/schemas';
+import { LIMITS, parseManifest, parseTermDataset } from '@/data/schemas';
 import type { courseSchema, instructorSchema, termSchema } from '@/data/schemas';
 
 // ---------------------------------------------------------------------------------------------
@@ -189,12 +189,6 @@ describe('termDatasetSchema rejects', () => {
     expectRejected(d, /startDate must not be after endDate/);
   });
 
-  it('a meeting date outside the term', () => {
-    const d = validDataset();
-    lecture(d).sections[0]!.meetings = [meeting({ endDate: '2027-01-15' })];
-    expectRejected(d, /outside the term/);
-  });
-
   it('a term whose start is after its end', () => {
     const d = validDataset();
     d.term.startDate = '2026-12-31';
@@ -213,6 +207,13 @@ describe('termDatasetSchema rejects', () => {
     copy.code = 'CSI2510';
     d.courses.push(copy);
     expectRejected(d, /Duplicate section ID CSI2110-A00/);
+  });
+
+  it('the same section twice in one group', () => {
+    const d = validDataset();
+    const group = firstCourse(d).sectionGroups[0]!;
+    group.components.push(structuredClone(group.components[0]!));
+    expectRejected(d, /Duplicate section ID/);
   });
 
   it('a duplicate course code', () => {
@@ -256,9 +257,9 @@ describe('termDatasetSchema rejects', () => {
     expectRejected(d, /components\[0\]\.sections/);
   });
 
-  it('more than 12 meetings in a section', () => {
+  it('more meetings in a section than the limit allows', () => {
     const d = validDataset();
-    lecture(d).sections[0]!.meetings = Array.from({ length: 13 }, () => meeting());
+    lecture(d).sections[0]!.meetings = Array.from({ length: LIMITS.meetingsPerSection + 1 }, () => meeting());
     expectRejected(d, /meetings/);
   });
 

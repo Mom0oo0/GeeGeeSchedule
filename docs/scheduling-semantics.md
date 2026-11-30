@@ -48,6 +48,8 @@ Meeting =
 weekPattern = every | odd | even
 ```
 
+A section belongs to exactly one course. It may be listed in more than one group of that course: a lab that is open to every lecture group appears in each of them, as the same section with the same ID. Within a group a section appears once.
+
 Instructor, language and delivery are shown to the student but never affect validity or ranking. A student who wants a particular professor, language or format chooses the sections that have it (§4, H4, and ranking-model.md §3.2).
 
 ### 2.1 Course options (bundles)
@@ -112,17 +114,21 @@ Availability
 
 ### 5.1 Admissibility by mode
 
-| status    | `open-only` | `allow-waitlist` |
-| --------- | ----------- | ---------------- |
-| open      | yes         | yes              |
-| waitlist  | no          | yes              |
-| closed    | no          | no               |
-| unknown   | yes         | yes              |
-| cancelled | no (H3)     | no (H3)          |
+| status    | `open-only` | `include-full` |
+| --------- | ----------- | -------------- |
+| open      | yes         | yes            |
+| waitlist  | no          | yes            |
+| closed    | no          | yes            |
+| unknown   | yes         | yes            |
+| cancelled | no (H3)     | no (H3)        |
+
+`open-only` keeps the sections a student could enrol in right now. `include-full` also keeps sections that are full (`closed`) or have a waitlist, for a student who plans to wait for a seat.
+
+uOttawa's public class search publishes only Open or Closed, so with that source `waitlist` never occurs and all counts are null. The `waitlist` status and the counts remain in the model for sources that provide them.
 
 A section whose seat status is `unknown` is admissible in both modes: missing seat data is not evidence that a section is full. The interface labels it "Seats unknown".
 
-A waitlisted section is a normal member of a schedule. It is **never ranked lower** for being waitlisted (ranking-model.md); the interface only marks it.
+A full or waitlisted section is a normal member of a schedule. It is **never ranked lower** for it (ranking-model.md); the interface only marks it.
 
 Whether an open seat is open _to a particular student_ (seats reserved for a program) is not modelled. `reservedSeats` and `restrictions` are display-only until a data source provides per-program availability.
 

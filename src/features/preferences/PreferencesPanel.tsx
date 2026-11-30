@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
-import type { AvailabilityMode, RankingGoals } from '@/engine';
+import type { AvailabilityMode, DayOfWeek, RankingGoals } from '@/engine';
 import { Button } from '@/components/ui/button';
 import { Segmented } from '@/components/ui/segmented';
 import { TOP_K } from '@/features/schedule-results/buildProblem';
@@ -31,7 +31,9 @@ function Group({ title, children, hint }: { title: string; children: ReactNode; 
 
 const STRICT_ALL: readonly Strictness[] = ['off', 'prefer', 'require'];
 const STRICT_ON = ['prefer', 'require'] as const;
-const SEAT_MODES: readonly AvailabilityMode[] = ['open-only', 'allow-waitlist'];
+const SEAT_MODES: readonly AvailabilityMode[] = ['open-only', 'include-full'];
+// Monday to Saturday: some course components meet on Saturdays.
+const DAYS_OFF_CHOICES: readonly DayOfWeek[] = [0, 1, 2, 3, 4, 5];
 // In the order they are applied when both are on (docs/ranking-model.md §4).
 const GOALS: readonly (keyof RankingGoals)[] = ['fewerDays', 'compactDays'];
 
@@ -98,7 +100,7 @@ export function PreferencesPanel() {
                 onChange={(strictness) => patch({ daysOff: { ...daysOff, strictness } })}
               />
             </div>
-            <DayToggles selected={daysOff.days} onToggle={toggleDayOff} />
+            <DayToggles selected={daysOff.days} onToggle={toggleDayOff} days={DAYS_OFF_CHOICES} />
           </div>
 
           {(

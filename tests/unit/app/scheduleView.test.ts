@@ -3,7 +3,7 @@ import { solve, type ScheduleProblem } from '@/engine';
 import { createI18n } from '@/i18n';
 import { availabilityLabel } from '@/features/availability/availabilityLabel';
 import { buildProblem, TOP_K } from '@/features/schedule-results/buildProblem';
-import { resolveSchedule, waitlistedSections } from '@/features/schedule-results/resolveSchedule';
+import { fullSections, resolveSchedule } from '@/features/schedule-results/resolveSchedule';
 import { assignLanes, gridRange } from '@/features/timetable/layout';
 import { DEFAULT_SETTINGS } from '@/lib/settings/settings';
 import { indexTerm } from '@/stores/catalogStore';
@@ -74,7 +74,7 @@ describe('buildProblem', () => {
 });
 
 describe('resolveSchedule', () => {
-  it('joins a schedule with course data, colours and its waitlisted sections', () => {
+  it('joins a schedule with course data, colours and its full sections', () => {
     const { problem: built } = buildProblem(term, [pick('AAA1000'), pick('BBB1000')], DEFAULT_SETTINGS);
     const result = solve(built);
     expect(result.totalSchedules).toBe(1);
@@ -85,7 +85,7 @@ describe('resolveSchedule', () => {
       ['AAA1000', 3],
       ['BBB1000', 0],
     ]);
-    expect(waitlistedSections(resolved).map((w) => w.section.id)).toEqual(['AAA1000-A01']);
+    expect(fullSections(resolved).map((w) => w.section.id)).toEqual(['AAA1000-A01']);
   });
 });
 

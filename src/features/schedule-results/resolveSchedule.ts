@@ -43,16 +43,19 @@ export function resolveSchedule(
   return { schedule, courses };
 }
 
-export interface WaitlistedSection {
+export interface FullSection {
   readonly course: Course;
   readonly section: Section;
 }
 
-/** Sections of a schedule the student would have to join a waitlist for. Marked, never ranked lower. */
-export function waitlistedSections(resolved: ResolvedSchedule): WaitlistedSection[] {
+/**
+ * Sections of a schedule with no open seat right now (full, or waitlist only). They are marked for
+ * the student and never ranked lower.
+ */
+export function fullSections(resolved: ResolvedSchedule): FullSection[] {
   return resolved.courses.flatMap((c) =>
     c.sections
-      .filter((section) => section.availability.status === 'waitlist')
+      .filter(({ availability }) => availability.status === 'closed' || availability.status === 'waitlist')
       .map((section) => ({ course: c.course, section })),
   );
 }

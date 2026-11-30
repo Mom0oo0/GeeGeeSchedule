@@ -11,15 +11,15 @@ const reject = (s: ReturnType<typeof section>, c: Partial<HardConstraints>) => {
 describe('isStatusAdmissible', () => {
   const table: [AvailabilityStatus, AvailabilityMode, boolean][] = [
     ['open', 'open-only', true],
-    ['open', 'allow-waitlist', true],
+    ['open', 'include-full', true],
     ['waitlist', 'open-only', false],
-    ['waitlist', 'allow-waitlist', true],
+    ['waitlist', 'include-full', true],
     ['closed', 'open-only', false],
-    ['closed', 'allow-waitlist', false],
+    ['closed', 'include-full', true],
     ['unknown', 'open-only', true],
-    ['unknown', 'allow-waitlist', true],
+    ['unknown', 'include-full', true],
     ['cancelled', 'open-only', false],
-    ['cancelled', 'allow-waitlist', false],
+    ['cancelled', 'include-full', false],
   ];
   it.each(table)('%s in %s → %s', (status, mode, expected) => {
     expect(isStatusAdmissible(status, mode)).toBe(expected);
@@ -35,7 +35,7 @@ describe('sectionRejectionReason', () => {
   });
 
   it('rejects cancelled sections in every mode', () => {
-    expect(reject(withStatus('cancelled'), { availabilityMode: 'allow-waitlist' })).toBe('cancelled');
+    expect(reject(withStatus('cancelled'), { availabilityMode: 'include-full' })).toBe('cancelled');
     expect(reject(withStatus('cancelled'), { availabilityMode: 'open-only' })).toBe('cancelled');
   });
 
@@ -44,13 +44,14 @@ describe('sectionRejectionReason', () => {
     expect(reject(lec, { excludedSectionIds: ['X-B00'] })).toBeNull();
   });
 
-  it('admits waitlisted sections only when waitlists are accepted', () => {
-    expect(reject(withStatus('waitlist'), { availabilityMode: 'allow-waitlist' })).toBeNull();
+  it('admits waitlisted and full sections only when full sections are included', () => {
+    expect(reject(withStatus('waitlist'), { availabilityMode: 'include-full' })).toBeNull();
     expect(reject(withStatus('waitlist'), { availabilityMode: 'open-only' })).toBe('availability');
+    expect(reject(withStatus('closed'), { availabilityMode: 'include-full' })).toBeNull();
+    expect(reject(withStatus('closed'), { availabilityMode: 'open-only' })).toBe('availability');
   });
 
-  it('never admits a full section, and always admits one with unknown seats', () => {
-    expect(reject(withStatus('closed'), { availabilityMode: 'allow-waitlist' })).toBe('availability');
+  it('always admits a section with unknown seats', () => {
     expect(reject(withStatus('unknown'), { availabilityMode: 'open-only' })).toBeNull();
   });
 

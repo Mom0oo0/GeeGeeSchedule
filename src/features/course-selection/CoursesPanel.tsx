@@ -20,8 +20,11 @@ export function CoursesPanel() {
   const selectedCodes = useMemo(() => new Set(selected.map((c) => c.code)), [selected]);
   const present = selected.filter((s) => term?.coursesByCode.has(s.code));
   const missing = selected.filter((s) => term && !term.coursesByCode.has(s.code));
-  const credits = present.reduce((sum, s) => sum + (term?.coursesByCode.get(s.code)?.credits ?? 0), 0);
-  const plans = SAMPLE_PLANS.filter((p) => p.termId === term?.dataset.term.id);
+  // A total is only meaningful when every selected course publishes its units.
+  const units = present.map((s) => term?.coursesByCode.get(s.code)?.credits ?? null);
+  const credits = units.every((u) => u !== null) ? units.reduce((sum, u) => sum + u, 0) : null;
+  // Sample selections belong to the demo dataset; they are not offered on real data.
+  const plans = term?.dataset.synthetic ? SAMPLE_PLANS.filter((p) => p.termId === term.dataset.term.id) : [];
   // optionsPerCourse is in problem order, which is the order of present courses.
   const optionCounts =
     result?.stats.optionsPerCourse.length === present.length ? result.stats.optionsPerCourse : null;
@@ -60,7 +63,9 @@ export function CoursesPanel() {
               />
             ))}
           </ul>
-          <p className="tabular px-1 text-xs text-ink-3">{t('courses.totalCredits', { credits })}</p>
+          {credits !== null ? (
+            <p className="tabular px-1 text-xs text-ink-3">{t('courses.totalCredits', { credits })}</p>
+          ) : null}
         </>
       ) : (
         <div className="rounded-lg border border-dashed border-line-strong px-4 py-5">

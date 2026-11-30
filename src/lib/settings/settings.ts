@@ -49,7 +49,7 @@ export const DEFAULT_SETTINGS: ScheduleSettings = {
   startTime: { minutes: toMinutes(9), strictness: 'off' },
   endTime: { minutes: toMinutes(18), strictness: 'off' },
   daysOff: { days: [], strictness: 'prefer' },
-  availabilityMode: 'allow-waitlist',
+  availabilityMode: 'include-full',
   blockedTimes: [],
 };
 

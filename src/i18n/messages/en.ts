@@ -21,6 +21,10 @@ export const en = {
     syntheticBody:
       'Courses, sections, instructors, ratings and seat counts are generated for demonstration. They are not official uOttawa information and do not reflect real availability.',
     snapshot: 'Snapshot from {date}',
+    dataBadge: 'Updated {date}',
+    dataTitle: "From uOttawa's public class search",
+    dataBody:
+      'Sections, times, instructors and whether a section is open or full come from the public class search. Seat counts, waitlists and rooms are not published there. This is not an official source: confirm in uoZone before you enrol.',
   },
   nav: {
     courses: 'Courses',
@@ -61,6 +65,8 @@ export const en = {
   },
   sections: {
     group: 'Group {id}',
+    sharedAll: 'For every group',
+    sharedSome: 'For groups {ids}',
     hint: 'Every section is included to start. Prefer the ones you would rather have, and remove the ones you do not want.',
     choiceLabel: 'Section {code}',
     choice: {
@@ -75,7 +81,7 @@ export const en = {
     hybrid: 'Hybrid',
     inPerson: 'In person',
     tba: 'Time to be announced',
-    async: 'Asynchronous, no set time',
+    async: 'No scheduled time',
     oddWeeks: 'Odd weeks',
     evenWeeks: 'Even weeks',
     dateRange: '{start} to {end}',
@@ -86,17 +92,13 @@ export const en = {
       TUT: 'Tutorial',
       DGD: 'Discussion group',
       SEM: 'Seminar',
-      WRK: 'Workshop',
-      STG: 'Internship',
-    },
-    kindShort: {
-      LEC: 'LEC',
-      LAB: 'LAB',
-      TUT: 'TUT',
-      DGD: 'DGD',
-      SEM: 'SEM',
-      WRK: 'WRK',
-      STG: 'STG',
+      STG: 'Work term',
+      REC: 'Research',
+      TLB: 'Theory and laboratory',
+      PRA: 'Practicum',
+      ADM: 'Administrative activity',
+      TST: 'Certification test',
+      MTR: 'Master',
     },
   },
   availability: {
@@ -119,7 +121,6 @@ export const en = {
   instructors: {
     rating: '{rating} of 5',
     reviews: { one: '{count} review', other: '{count} reviews' },
-    noRating: 'No rating',
     syntheticNote: 'Ratings are synthetic demo values.',
   },
   preferences: {
@@ -148,12 +149,12 @@ export const en = {
     daysOffHint: 'Days to keep free',
     seats: 'Seat availability',
     seatModes: {
-      'open-only': 'Open seats only',
-      'allow-waitlist': 'Waitlists OK',
+      'open-only': 'Open sections only',
+      'include-full': 'Include full sections',
     },
     seatModeHints: {
-      'open-only': 'Only sections that still have open seats.',
-      'allow-waitlist': 'Full sections with a waitlist are allowed, and marked on the schedule.',
+      'open-only': 'Only sections you could enrol in now.',
+      'include-full': 'Full sections are included and marked, in case a seat frees up.',
     },
     blockedHeading: 'Unavailable times',
     blockedHint: 'Work, practice, lunch or anything else. No class is placed in these times.',
@@ -174,6 +175,7 @@ export const en = {
   results: {
     heading: 'Schedules',
     none: 'No schedules to show.',
+    noneFound: 'No schedule found',
     listSwitch: 'Schedule list',
     topHeading: 'Top {count}',
     topHeadingPartial: 'Top {count} so far',
@@ -201,8 +203,8 @@ export const en = {
     rankTag: 'Top pick {rank}',
     previous: 'Previous schedule',
     next: 'Next schedule',
-    waitlistTag: 'Waitlist',
-    waitlisted: 'Waitlist needed for {sections}.',
+    fullTag: 'Full section',
+    fullNote: 'No open seat in {sections}.',
     notMet: 'Not met:',
     misses: {
       early: 'starts before {time}',
@@ -225,32 +227,6 @@ export const en = {
     emptyBody: 'Add courses on the left and every schedule that fits shows up here.',
     rankedLabel: 'Top schedules',
     allLabel: 'All schedules',
-  },
-  noSchedules: {
-    title: 'No schedule fits every requirement',
-    body: 'Here is what is blocking it. Change a requirement and schedules update automatically.',
-    courseEmpty: '{code} has no section combination left.',
-    rejected: {
-      one: '{count} section removed: {reason}',
-      other: '{count} sections removed: {reason}',
-    },
-    reasons: {
-      cancelled: 'cancelled',
-      excluded: 'removed by you',
-      availability: 'seat availability setting',
-      blockedTime: 'unavailable times',
-      dayOff: 'required days off',
-      tooEarly: 'start time requirement',
-      tooLate: 'finish time requirement',
-    },
-    internalConflicts: 'Some of its sections overlap each other.',
-    emptiedComponent: 'No {kind} section is left in group {group}.',
-    pair: 'With your current requirements, every combination of {a} and {b} sections overlaps.',
-    removedHeading: 'Sections your requirements removed',
-    removedLine: '{code}: {details}',
-    tooMany: '{code} has too many section combinations to search.',
-    combined:
-      'The courses fit in pairs, but not all together. Try putting back removed sections or relaxing a requirement.',
   },
   timetable: {
     label: 'Weekly timetable',

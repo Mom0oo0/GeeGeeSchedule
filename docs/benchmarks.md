@@ -14,18 +14,18 @@ median of 7 runs after one warm-up (single run when the budget is hit); top-20; 
 ┌─────────┬────────────────────────────────────────┬─────────┬──────────┬───────────────┬──────────────┬─────────┬─────────┬──────────────────┬─────────────────┬───────────────┬───────────────────┐
 │ (index) │ workload                               │ courses │ sections │ option combos │ status       │ ms      │ nodes   │ fwd-check prunes │ valid schedules │ exhaustive ms │ matches reference │
 ├─────────┼────────────────────────────────────────┼─────────┼──────────┼───────────────┼──────────────┼─────────┼─────────┼──────────────────┼─────────────────┼───────────────┼───────────────────┤
-│ 0       │ 'demo sample: cs-year2-fall'           │ 5       │ 29       │ '1.4e+2'      │ 'complete'   │ 0.23    │ 33      │ 2                │ 6               │ 3.9           │ 'yes'             │
-│ 1       │ 'demo sample: seg-year2-fall'          │ 5       │ 38       │ '3.6e+2'      │ 'complete'   │ 0.31    │ 66      │ 10               │ 22              │ 9.1           │ 'yes'             │
-│ 2       │ 'demo sample: cs-year2-fall-fr'        │ 5       │ 15       │ '1.2e+1'      │ 'complete'   │ 0.05    │ 9       │ 1                │ 1               │ 0.1           │ 'yes'             │
-│ 3       │ 'demo: 2026-fall, 6 largest courses'   │ 6       │ 65       │ '5.9e+4'      │ 'complete'   │ 0.38    │ 133     │ 43               │ 8               │ '-'           │ '-'               │
-│ 4       │ 'demo sample: eng-year1-winter'        │ 5       │ 45       │ '8.4e+3'      │ 'complete'   │ 0.58    │ 379     │ 0                │ 114             │ 34.5          │ 'yes'             │
-│ 5       │ 'demo: 2027-winter, 6 largest courses' │ 6       │ 75       │ '6.0e+4'      │ 'infeasible' │ 0.13    │ 23      │ 5                │ 0               │ '-'           │ '-'               │
-│ 6       │ 'stress: seed 11, 7 random courses'    │ 7       │ 27       │ '3.2e+2'      │ 'infeasible' │ 0.05    │ 14      │ 6                │ 0               │ '-'           │ '-'               │
-│ 7       │ 'stress: seed 37, 12 random courses'   │ 12      │ 72       │ '0.0e+0'      │ 'infeasible' │ 0.15    │ 1       │ 1                │ 0               │ '-'           │ '-'               │
-│ 8       │ 'dense: 4 courses x 16 options'        │ 4       │ 32       │ '4.3e+4'      │ 'complete'   │ 13.06   │ 7117    │ 0                │ 5960            │ 222.6         │ 'yes'             │
-│ 9       │ 'dense: 5 courses x 16 options'        │ 5       │ 40       │ '6.0e+5'      │ 'complete'   │ 100.56  │ 68838   │ 23               │ 56358           │ '-'           │ '-'               │
-│ 10      │ 'dense: 6 courses x 25 options'        │ 6       │ 60       │ '2.2e+8'      │ 'partial'    │ 6003.74 │ 3647488 │ 0                │ 3163689         │ '-'           │ '-'               │
-│ 11      │ 'dense: 8 courses x 25 options'        │ 8       │ 80       │ '1.1e+11'     │ 'partial'    │ 6005.05 │ 4155392 │ 854              │ 2459897         │ '-'           │ '-'               │
+│ 0       │ 'demo sample: cs-year2-fall'           │ 5       │ 29       │ '5.8e+2'      │ 'complete'   │ 0.43    │ 66      │ 8                │ 12              │ 4.2           │ 'yes'             │
+│ 1       │ 'demo sample: seg-year2-fall'          │ 5       │ 38       │ '2.3e+3'      │ 'complete'   │ 0.83    │ 230     │ 18               │ 111             │ 11.8          │ 'yes'             │
+│ 2       │ 'demo sample: cs-year2-fall-fr'        │ 5       │ 15       │ '1.8e+1'      │ 'complete'   │ 0.03    │ 9       │ 1                │ 1               │ 0.1           │ 'yes'             │
+│ 3       │ 'demo: 2026-fall, 6 largest courses'   │ 6       │ 65       │ '4.0e+5'      │ 'complete'   │ 0.47    │ 211     │ 86               │ 8               │ '-'           │ '-'               │
+│ 4       │ 'demo sample: eng-year1-winter'        │ 5       │ 45       │ '1.7e+4'      │ 'complete'   │ 1.26    │ 815     │ 0                │ 256             │ 41.2          │ 'yes'             │
+│ 5       │ 'demo: 2027-winter, 6 largest courses' │ 6       │ 75       │ '4.7e+5'      │ 'complete'   │ 0.38    │ 193     │ 46               │ 8               │ '-'           │ '-'               │
+│ 6       │ 'stress: seed 11, 7 random courses'    │ 7       │ 27       │ '4.5e+2'      │ 'complete'   │ 0.08    │ 24      │ 8                │ 1               │ '-'           │ '-'               │
+│ 7       │ 'stress: seed 37, 12 random courses'   │ 12      │ 72       │ '1.2e+7'      │ 'infeasible' │ 0.26    │ 44      │ 36               │ 0               │ '-'           │ '-'               │
+│ 8       │ 'dense: 4 courses x 16 options'        │ 4       │ 32       │ '4.3e+4'      │ 'complete'   │ 12.82   │ 7117    │ 0                │ 5960            │ 230.9         │ 'yes'             │
+│ 9       │ 'dense: 5 courses x 16 options'        │ 5       │ 40       │ '6.0e+5'      │ 'complete'   │ 101.14  │ 68838   │ 23               │ 56358           │ '-'           │ '-'               │
+│ 10      │ 'dense: 6 courses x 25 options'        │ 6       │ 60       │ '2.2e+8'      │ 'partial'    │ 6003.76 │ 3661824 │ 0                │ 3176452         │ '-'           │ '-'               │
+│ 11      │ 'dense: 8 courses x 25 options'        │ 8       │ 80       │ '1.1e+11'     │ 'partial'    │ 6003.81 │ 4259840 │ 854              │ 2516587         │ '-'           │ '-'               │
 └─────────┴────────────────────────────────────────┴─────────┴──────────┴───────────────┴──────────────┴─────────┴─────────┴──────────────────┴─────────────────┴───────────────┴───────────────────┘
 ```
 
@@ -39,10 +39,10 @@ Column meanings:
 
 ## What the numbers show
 
-- **Realistic selections** (5–7 uOttawa-style courses from the synthetic catalog) are fully enumerated in **well under 1 ms**. The exhaustive reference is 10–60× slower on the same inputs and agrees on the total and on every ranked position.
+- **Realistic selections** (5–7 uOttawa-style courses from the synthetic catalog) are fully enumerated in **about a millisecond or less**. The exhaustive reference is 10–60× slower on the same inputs and agrees on the total and on every ranked position.
 - **Throughput** is about 525,000 valid schedules counted, listed and ranked per second on this machine.
 - **Dense synthetic problems** are built so that almost every combination is valid. At 5 courses × 16 options, all 56,358 schedules are found in about 100 ms. At 6 courses × 25 options (about 2×10⁸ combinations) the search does **not** finish within the app's 6-second budget. It is then reported as `partial`: the interface says "Search stopped early", shows the count as "at least", and ranks the best of what it saw.
-- Three workloads are `infeasible` here. Full sections with no waitlist are never used, and those selections include a course whose every section is full in the synthetic data.
+- One workload is `infeasible`: twelve random courses from the stress dataset that cannot all fit together.
 
 ## Known limitation and next steps
 

@@ -10,7 +10,7 @@ import type { SelectedCourse } from '@/stores/persistence';
 import { useResultsStore, type ScheduleList } from '@/stores/resultsStore';
 import { useCurrentSchedule, useLatestResult, useLoadedTerm, useSelectedCourses } from '@/stores/selectors';
 import { useWorkspaceStore } from '@/stores/workspaceStore';
-import { resolveSchedule, waitlistedSections } from './resolveSchedule';
+import { fullSections, resolveSchedule } from './resolveSchedule';
 import { ScheduleFingerprint } from './ScheduleFingerprint';
 
 /** How many of the full list are rendered at a time; more are added on request. */
@@ -69,7 +69,7 @@ function ScheduleItem({
     () => resolveSchedule(schedule, coursesByCode, selectedCourses),
     [schedule, coursesByCode, selectedCourses],
   );
-  const waitlisted = useMemo(() => waitlistedSections(resolved).length > 0, [resolved]);
+  const hasFullSection = useMemo(() => fullSections(resolved).length > 0, [resolved]);
 
   return (
     <li className={strip ? 'shrink-0' : undefined}>
@@ -106,10 +106,10 @@ function ScheduleItem({
               {t('results.rankTag', { rank })}
             </span>
           ) : null}
-          {waitlisted ? (
+          {hasFullSection ? (
             <span className="inline-flex items-center gap-1 text-xs text-warn">
               <Hourglass aria-hidden className="size-3 shrink-0" />
-              {t('results.waitlistTag')}
+              {t('results.fullTag')}
             </span>
           ) : null}
         </span>

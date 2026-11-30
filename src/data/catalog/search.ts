@@ -34,7 +34,7 @@ export function normalizeCourseCode(text: string): string {
 
 /** "CSI2110" → "CSI 2110" for display. Leaves unexpected formats unchanged. */
 export function formatCourseCode(code: string): string {
-  const match = /^([A-Z]{3})(\d{4}[A-Z]?)$/.exec(code);
+  const match = /^([A-Z]{3})(\d{4,5}[A-Z]?)$/.exec(code);
   return match ? `${match[1]} ${match[2]}` : code;
 }
 

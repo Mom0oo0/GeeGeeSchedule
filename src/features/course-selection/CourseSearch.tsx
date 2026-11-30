@@ -152,9 +152,11 @@ export function CourseSearch({
                       {t('courses.alreadyAdded')}
                     </span>
                   ) : (
-                    <span className="tabular text-xs text-ink-3">
-                      {tn('courses.credits', course.credits)}
-                    </span>
+                    course.credits !== null && (
+                      <span className="tabular text-xs text-ink-3">
+                        {tn('courses.credits', course.credits)}
+                      </span>
+                    )
                   )}
                 </li>
               );

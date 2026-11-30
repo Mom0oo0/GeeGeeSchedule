@@ -15,12 +15,12 @@ export const LIMITS = {
   urlLength: 500,
   notes: 2000,
   termsPerManifest: 50,
-  coursesPerTerm: 2000,
-  instructorsPerTerm: 10000,
-  groupsPerCourse: 26,
+  coursesPerTerm: 12000,
+  instructorsPerTerm: 20000,
+  groupsPerCourse: 200,
   componentsPerGroup: 6,
   sectionsPerComponent: 60,
-  meetingsPerSection: 12,
+  meetingsPerSection: 80,
   instructorsPerSection: 8,
   maxCount: 100000,
   maxCredits: 30,
@@ -56,7 +56,7 @@ export const idSchema = z
 
 export const courseCodeSchema = z
   .string()
-  .regex(/^[A-Z]{3}\d{4}[A-Z]?$/, 'Course codes look like "CSI2110" (no spaces, upper case)');
+  .regex(/^[A-Z]{3}\d{4,5}[A-Z]?$/, 'Course codes look like "CSI2110" (no spaces, upper case)');
 
 export const termIdSchema = z
   .string()

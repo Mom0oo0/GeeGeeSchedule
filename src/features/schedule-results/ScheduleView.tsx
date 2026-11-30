@@ -9,8 +9,7 @@ import type { ScheduleSettings } from '@/lib/settings/settings';
 import { useResultsStore } from '@/stores/resultsStore';
 import { useCurrentSchedule, useLatestResult, useLoadedTerm, useSelectedCourses } from '@/stores/selectors';
 import { useWorkspaceStore } from '@/stores/workspaceStore';
-import { NoSchedules } from './NoSchedules';
-import { resolveSchedule, waitlistedSections, type ResolvedSchedule } from './resolveSchedule';
+import { fullSections, resolveSchedule, type ResolvedSchedule } from './resolveSchedule';
 import { SolverStatus } from './SolverStatus';
 
 function useArrowKeyNavigation(onPrev: () => void, onNext: () => void) {
@@ -32,7 +31,7 @@ function useArrowKeyNavigation(onPrev: () => void, onNext: () => void) {
 }
 
 /**
- * The two things about a schedule that the grid alone does not say: which sections need a waitlist,
+ * The two things about a schedule that the grid alone does not say: which sections are full,
  * and which of the student's preferences it does not meet. Everything else is visible on the grid.
  */
 function ScheduleNotes({
@@ -45,7 +44,7 @@ function ScheduleNotes({
   settings: ScheduleSettings;
 }) {
   const { t, formatTime } = useI18n();
-  const waitlisted = waitlistedSections(resolved);
+  const full = fullSections(resolved);
   const misses: string[] = [];
   if (measures) {
     if (measures.earlyStartDays > 0)
@@ -55,18 +54,17 @@ function ScheduleNotes({
     if (measures.daysOffBroken > 0) misses.push(t('results.misses.dayOff'));
     if (measures.sectionMisses > 0) misses.push(t('results.misses.section'));
   }
-  if (waitlisted.length === 0 && misses.length === 0) return null;
+  if (full.length === 0 && misses.length === 0) return null;
 
   return (
     <div className="flex flex-col gap-1 text-sm">
-      {waitlisted.length > 0 ? (
+      {full.length > 0 ? (
         <p className="flex items-start gap-1.5 text-warn">
           <Hourglass aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-          {t('results.waitlisted', {
-            sections: waitlisted
+          {t('results.fullNote', {
+            sections: full
               .map(
-                ({ course, section }) =>
-                  `${formatCourseCode(course.code)} ${t(`sections.kindShort.${section.kind}`)} ${section.code}`,
+                ({ course, section }) => `${formatCourseCode(course.code)} ${section.kind} ${section.code}`,
               )
               .join(', '),
           })}
@@ -169,7 +167,9 @@ export function ScheduleView({ showStatus = true }: { showStatus?: boolean }) {
             <h2 className="tabular text-md leading-tight font-semibold text-ink">
               {schedule
                 ? t('results.schedule', { number: formatNumber(schedule.number) })
-                : t('results.heading')}
+                : result?.status === 'infeasible'
+                  ? t('results.noneFound')
+                  : t('results.heading')}
             </h2>
             {position ? <p className="tabular text-xs text-ink-3">{position}</p> : null}
           </div>
@@ -186,9 +186,7 @@ export function ScheduleView({ showStatus = true }: { showStatus?: boolean }) {
         {showStatus ? <SolverStatus /> : null}
       </div>
 
-      {result?.status === 'infeasible' ? (
-        <NoSchedules diagnostics={result.diagnostics} />
-      ) : result?.status === 'partial' && result.totalSchedules === 0 ? (
+      {result?.status === 'partial' && result.totalSchedules === 0 ? (
         <p role="status" className="rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">
           {t('results.statusNoneYet')}
         </p>

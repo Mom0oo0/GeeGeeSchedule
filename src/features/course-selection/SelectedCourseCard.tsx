@@ -53,7 +53,9 @@ export function SelectedCourseCard({
           <span className="min-w-0 flex-1">
             <span className="flex items-baseline gap-2">
               <span className="tabular font-condensed text-md font-semibold text-ink">{code}</span>
-              <span className="tabular text-xs text-ink-3">{tn('courses.credits', course.credits)}</span>
+              {course.credits !== null ? (
+                <span className="tabular text-xs text-ink-3">{tn('courses.credits', course.credits)}</span>
+              ) : null}
             </span>
             <span className="block truncate text-sm text-ink-2">{course.title}</span>
             {optionCount !== null ? (

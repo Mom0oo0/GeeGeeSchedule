@@ -11,13 +11,13 @@ import type {
 export function isStatusAdmissible(status: AvailabilityStatus, mode: AvailabilityMode): boolean {
   switch (status) {
     case 'cancelled':
-    case 'closed':
       return false;
     case 'open':
     case 'unknown':
       return true;
+    case 'closed':
     case 'waitlist':
-      return mode === 'allow-waitlist';
+      return mode === 'include-full';
   }
 }
 

@@ -4,6 +4,7 @@ import { DialogTitle } from '@/components/ui/dialog';
 import { formatCourseCode } from '@/data/catalog/search';
 import { AvailabilityBadge } from '@/features/availability/AvailabilityBadge';
 import { InstructorLine } from '@/features/course-selection/InstructorLine';
+import { useKindLabel } from '@/features/course-selection/kindLabel';
 import { MeetingList } from '@/features/course-selection/MeetingList';
 import { SectionChoiceControl } from '@/features/course-selection/SectionBrowser';
 import { useI18n } from '@/i18n';
@@ -30,6 +31,7 @@ export function EventDetails({
 }) {
   const Title = inDialog ? DialogTitle : 'h3';
   const { t, formatDateTime } = useI18n();
+  const kindLabel = useKindLabel();
   const { course, section, colorIndex } = data;
   const a = section.availability;
   const reserved = a.reservedSeats !== null && a.reservedSeats > 0;
@@ -42,7 +44,7 @@ export function EventDetails({
           <Title className="tabular font-condensed text-lg font-semibold text-ink">
             {formatCourseCode(course.code)}{' '}
             <span className="font-sans text-sm font-medium text-ink-2">
-              {t(`sections.kind.${section.kind}`)} {section.code}
+              {kindLabel(section.kind)} {section.code}
             </span>
           </Title>
           <p className="text-sm text-ink-2">{course.title}</p>

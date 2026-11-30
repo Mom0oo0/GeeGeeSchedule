@@ -45,6 +45,8 @@ export default defineConfig({
   webServer: {
     command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
     port: PORT,
+    // The tests are written against the bundled demo dataset, whatever a local .env selects.
+    env: { VITE_DATA_PATH: 'data/v1/' },
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

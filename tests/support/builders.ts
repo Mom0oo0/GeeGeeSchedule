@@ -100,7 +100,7 @@ export const OPEN_CONSTRAINTS: HardConstraints = {
   requiredDaysOff: [],
   earliestStart: null,
   latestEnd: null,
-  availabilityMode: 'allow-waitlist',
+  availabilityMode: 'include-full',
 };
 
 /** No goals and no preferences: ranking is inactive unless a test turns something on. */

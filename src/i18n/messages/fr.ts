@@ -22,6 +22,10 @@ export const fr: Messages = {
     syntheticBody:
       "Les cours, les sections, les professeurs, les évaluations et les places sont générés à des fins de démonstration. Ce ne sont pas des renseignements officiels de l'Université d'Ottawa et ils ne reflètent pas les places réelles.",
     snapshot: 'Données du {date}',
+    dataBadge: 'Mis à jour le {date}',
+    dataTitle: "Tiré de la recherche de cours publique d'uOttawa",
+    dataBody:
+      "Les sections, les heures, les professeurs et l'état ouvert ou complet de chaque section viennent de la recherche de cours publique. Le nombre de places, les listes d'attente et les salles n'y sont pas publiés. Ce n'est pas une source officielle : vérifiez dans uoZone avant de vous inscrire.",
   },
   nav: {
     courses: 'Cours',
@@ -63,6 +67,8 @@ export const fr: Messages = {
   },
   sections: {
     group: 'Groupe {id}',
+    sharedAll: 'Pour tous les groupes',
+    sharedSome: 'Pour les groupes {ids}',
     hint: 'Toutes les sections sont incluses au départ. Préférez celles que vous aimeriez avoir et retirez celles que vous ne voulez pas.',
     choiceLabel: 'Section {code}',
     choice: {
@@ -77,7 +83,7 @@ export const fr: Messages = {
     hybrid: 'Hybride',
     inPerson: 'En personne',
     tba: 'Heure à déterminer',
-    async: 'Asynchrone, sans heure fixe',
+    async: 'Sans horaire fixe',
     oddWeeks: 'Semaines impaires',
     evenWeeks: 'Semaines paires',
     dateRange: 'du {start} au {end}',
@@ -88,17 +94,13 @@ export const fr: Messages = {
       TUT: 'Tutoriel',
       DGD: 'Groupe de discussion',
       SEM: 'Séminaire',
-      WRK: 'Atelier',
       STG: 'Stage',
-    },
-    kindShort: {
-      LEC: 'LEC',
-      LAB: 'LAB',
-      TUT: 'TUT',
-      DGD: 'DGD',
-      SEM: 'SEM',
-      WRK: 'WRK',
-      STG: 'STG',
+      REC: 'Recherche',
+      TLB: 'Théorie et laboratoire',
+      PRA: 'Practicum',
+      ADM: 'Activité administrative',
+      TST: 'Test de certification',
+      MTR: 'Maîtrise',
     },
   },
   availability: {
@@ -121,7 +123,6 @@ export const fr: Messages = {
   instructors: {
     rating: '{rating} sur 5',
     reviews: { one: '{count} avis', other: '{count} avis' },
-    noRating: 'Aucune évaluation',
     syntheticNote: 'Les évaluations sont des valeurs de démonstration.',
   },
   preferences: {
@@ -150,13 +151,12 @@ export const fr: Messages = {
     daysOffHint: 'Jours à garder libres',
     seats: 'Places',
     seatModes: {
-      'open-only': 'Places libres',
-      'allow-waitlist': "Listes d'attente OK",
+      'open-only': 'Sections ouvertes',
+      'include-full': 'Inclure les complètes',
     },
     seatModeHints: {
-      'open-only': 'Seulement les sections qui ont encore des places libres.',
-      'allow-waitlist':
-        "Les sections complètes avec liste d'attente sont permises et signalées sur l'horaire.",
+      'open-only': 'Seulement les sections où vous pourriez vous inscrire maintenant.',
+      'include-full': 'Les sections complètes sont incluses et signalées, au cas où une place se libère.',
     },
     blockedHeading: 'Périodes non disponibles',
     blockedHint: "Travail, entraînement, dîner ou autre. Aucun cours n'est placé pendant ces périodes.",
@@ -177,6 +177,7 @@ export const fr: Messages = {
   results: {
     heading: 'Horaires',
     none: 'Aucun horaire à afficher.',
+    noneFound: 'Aucun horaire trouvé',
     listSwitch: "Liste d'horaires",
     topHeading: 'Les {count} meilleurs',
     topHeadingPartial: "Les {count} meilleurs jusqu'ici",
@@ -204,8 +205,8 @@ export const fr: Messages = {
     rankTag: 'Choix {rank}',
     previous: 'Horaire précédent',
     next: 'Horaire suivant',
-    waitlistTag: "Liste d'attente",
-    waitlisted: "Liste d'attente nécessaire pour {sections}.",
+    fullTag: 'Section complète',
+    fullNote: 'Aucune place libre dans {sections}.',
     notMet: 'Non respecté :',
     misses: {
       early: 'commence avant {time}',
@@ -229,32 +230,6 @@ export const fr: Messages = {
     emptyBody: 'Ajoutez des cours à gauche, et tous les horaires possibles apparaissent ici.',
     rankedLabel: 'Meilleurs horaires',
     allLabel: 'Tous les horaires',
-  },
-  noSchedules: {
-    title: 'Aucun horaire ne respecte toutes les exigences',
-    body: "Voici ce qui bloque. Modifiez une exigence et les horaires se mettent à jour d'eux-mêmes.",
-    courseEmpty: "{code} n'a plus aucune combinaison de sections.",
-    rejected: {
-      one: '{count} section retirée : {reason}',
-      other: '{count} sections retirées : {reason}',
-    },
-    reasons: {
-      cancelled: 'annulée',
-      excluded: 'retirée par vous',
-      availability: 'réglage des places',
-      blockedTime: 'périodes non disponibles',
-      dayOff: 'jours de congé exigés',
-      tooEarly: "exigence d'heure de début",
-      tooLate: "exigence d'heure de fin",
-    },
-    internalConflicts: 'Certaines de ses sections se chevauchent entre elles.',
-    emptiedComponent: 'Il ne reste aucune section de type {kind} dans le groupe {group}.',
-    pair: 'Avec vos exigences actuelles, toutes les combinaisons de sections de {a} et de {b} se chevauchent.',
-    removedHeading: 'Sections retirées par vos exigences',
-    removedLine: '{code} : {details}',
-    tooMany: '{code} compte trop de combinaisons de sections pour la recherche.',
-    combined:
-      'Les cours sont compatibles deux à deux, mais pas tous ensemble. Essayez de remettre des sections retirées ou d’assouplir une exigence.',
   },
   timetable: {
     label: 'Horaire de la semaine',

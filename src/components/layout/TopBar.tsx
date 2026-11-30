@@ -1,4 +1,4 @@
-import { FlaskConical, Moon, Sun } from 'lucide-react';
+import { CalendarClock, FlaskConical, Moon, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/field';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -10,9 +10,27 @@ import { useWorkspaceStore } from '@/stores/workspaceStore';
 import { LogoMark } from './Logo';
 
 function DataNotice() {
-  const { t, formatDateTime } = useI18n();
+  const { t, formatDateTime, formatDate } = useI18n();
   const manifest = useCatalogStore((s) => s.manifest);
-  if (manifest.status !== 'ready' || !manifest.data.synthetic) return null;
+  if (manifest.status !== 'ready') return null;
+  if (!manifest.data.synthetic) {
+    // Real data is a snapshot: its date is always on screen, with the source one click away.
+    return (
+      <Popover>
+        <PopoverTrigger className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs whitespace-nowrap text-ink-3 hover:bg-surface-2 hover:text-ink">
+          <CalendarClock aria-hidden className="size-3.5" />
+          {t('topBar.dataBadge', { date: formatDate(manifest.data.generatedAt) })}
+        </PopoverTrigger>
+        <PopoverContent align="end">
+          <h2 className="text-sm font-semibold text-ink">{t('topBar.dataTitle')}</h2>
+          <p className="mt-1 text-sm text-ink-2">{t('topBar.dataBody')}</p>
+          <p className="mt-2 text-xs text-ink-3">
+            {t('topBar.snapshot', { date: formatDateTime(manifest.data.generatedAt) })}
+          </p>
+        </PopoverContent>
+      </Popover>
+    );
+  }
   return (
     <Popover>
       <PopoverTrigger className="inline-flex h-7 items-center gap-1.5 rounded-md border border-warn/40 bg-warn-soft px-2 text-xs font-medium whitespace-nowrap text-warn hover:brightness-95">
