@@ -6,9 +6,19 @@ import { chromium, devices, type Page } from '@playwright/test';
 
 const base = process.argv[2] ?? 'http://localhost:5173';
 
-async function loadSample(page: Page): Promise<void> {
+/** Courses offered in both the demo data and a collected term. */
+const COURSES = ['CSI 2110', 'SEG 2105', 'CEG 2136', 'MAT 1341'];
+
+async function loadSelection(page: Page): Promise<void> {
   await page.goto(base);
-  await page.getByRole('button', { name: /Second-year Software Engineering 5 courses/ }).click();
+  const search = page.getByRole('combobox', { name: 'Search courses' });
+  for (const code of COURSES) {
+    await search.fill(code);
+    await page
+      .getByRole('option', { name: new RegExp(code) })
+      .first()
+      .click();
+  }
   // Option counts appear once the first solve finishes (on every layout).
   await page
     .getByText(/^\d+ options?$/)
@@ -20,7 +30,7 @@ async function loadSample(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Friday', exact: true }).click();
   await nav(page, 'Courses');
   // The solver waits for a pause in edits before re-running; give the new result time to render.
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(1500);
 }
 
 /** Opens a workspace panel on either layout: sidebar tabs on desktop, the tab bar on phones. */
@@ -42,7 +52,7 @@ for (const theme of ['light', 'dark'] as const) {
     localStorage.setItem('geegee:theme', t);
     localStorage.setItem('geegee:locale', 'en');
   }, theme);
-  await loadSample(page);
+  await loadSelection(page);
   await page.screenshot({ path: `docs/screenshots/desktop-${theme}.png` });
   await page.close();
 }
@@ -51,15 +61,15 @@ await phone.addInitScript(() => {
   localStorage.setItem('geegee:theme', 'light');
   localStorage.setItem('geegee:locale', 'en');
 });
-await loadSample(phone);
+await loadSelection(phone);
 await phone
   .getByRole('navigation', { name: 'Workspace sections' })
   .getByRole('button', { name: 'Schedule' })
   .click();
+await phone.waitForTimeout(400); // let the tab bar finish changing colour
 await phone.screenshot({ path: 'docs/screenshots/mobile-schedule.png' });
-await phone.getByRole('group', { name: 'Weekly timetable' }).getByRole('button').first().click();
-await phone.getByRole('dialog').waitFor();
-await phone.waitForTimeout(400); // let the sheet's entrance animation finish
-await phone.screenshot({ path: 'docs/screenshots/mobile-details.png' });
+await nav(phone, 'Preferences');
+await phone.waitForTimeout(400); // let the tab bar finish changing colour
+await phone.screenshot({ path: 'docs/screenshots/mobile-preferences.png' });
 await browser.close();
 console.log('Screenshots written to docs/screenshots/');
