@@ -9,6 +9,7 @@ import type { ScheduleSettings } from '@/lib/settings/settings';
 import { useResultsStore } from '@/stores/resultsStore';
 import { useCurrentSchedule, useLatestResult, useLoadedTerm, useSelectedCourses } from '@/stores/selectors';
 import { useWorkspaceStore } from '@/stores/workspaceStore';
+import { ExportCalendarButton } from './ExportCalendarButton';
 import { fullSections, resolveSchedule, type ResolvedSchedule } from './resolveSchedule';
 import { SolverStatus } from './SolverStatus';
 
@@ -183,7 +184,16 @@ export function ScheduleView({ showStatus = true }: { showStatus?: boolean }) {
             <ChevronRight aria-hidden />
           </Button>
         </div>
-        {showStatus ? <SolverStatus /> : null}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {showStatus ? <SolverStatus /> : null}
+          {resolved && term ? (
+            <ExportCalendarButton
+              resolved={resolved}
+              term={term.dataset.term}
+              instructors={term.instructorsById}
+            />
+          ) : null}
+        </div>
       </div>
 
       {result?.status === 'partial' && result.totalSchedules === 0 ? (

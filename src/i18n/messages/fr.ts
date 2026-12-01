@@ -179,6 +179,7 @@ export const fr: Messages = {
     heading: 'Horaires',
     none: 'Aucun horaire à afficher.',
     noneFound: 'Aucun horaire trouvé',
+    exportCalendar: 'Exporter vers le calendrier',
     listSwitch: "Liste d'horaires",
     topHeading: 'Les {count} meilleurs',
     topHeadingPartial: "Les {count} meilleurs jusqu'ici",

@@ -178,6 +178,7 @@ export const en = {
     heading: 'Schedules',
     none: 'No schedules to show.',
     noneFound: 'No schedule found',
+    exportCalendar: 'Export to calendar',
     listSwitch: 'Schedule list',
     topHeading: 'Top {count}',
     topHeadingPartial: 'Top {count} so far',

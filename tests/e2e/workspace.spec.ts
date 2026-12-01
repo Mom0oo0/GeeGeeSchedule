@@ -147,6 +147,27 @@ test.describe('desktop workspace', () => {
     await expect(page.getByRole('group', { name: 'Weekly timetable' }).getByText('Work')).toHaveCount(2);
   });
 
+  test('exports the schedule on screen as a calendar file', async ({ page }) => {
+    await openApp(page);
+    await addCourse(page, 'csi2110', /CSI 2110/);
+    await expect(page.getByRole('heading', { name: 'Schedule 1', exact: true })).toBeVisible();
+
+    const waiting = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export to calendar' }).click();
+    const download = await waiting;
+    expect(download.suggestedFilename()).toMatch(/-schedule-1\.ics$/);
+    const stream = await download.createReadStream();
+    let text = '';
+    for await (const chunk of stream) text += String(chunk);
+    expect(text.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
+    expect(text).toContain('TZID:America/Toronto');
+    // One event for each block on the timetable, each repeating weekly.
+    const blocks = await timetableBlocks(page, 'CSI 2110').count();
+    expect(text.match(/BEGIN:VEVENT/g)).toHaveLength(blocks);
+    expect(text).toMatch(/SUMMARY:CSI 2110 /);
+    expect(text).toMatch(/RRULE:FREQ=WEEKLY/);
+  });
+
   test('switches the interface to French and remembers it', async ({ page }) => {
     await openApp(page);
     await page.getByRole('button', { name: 'Passer au français' }).click();
