@@ -23,9 +23,7 @@ export const fr: Messages = {
       "Les cours, les sections, les professeurs, les évaluations et les places sont générés à des fins de démonstration. Ce ne sont pas des renseignements officiels de l'Université d'Ottawa et ils ne reflètent pas les places réelles.",
     snapshot: 'Données du {date}',
     dataBadge: 'Mis à jour le {date}',
-    dataTitle: "Tiré de la recherche de cours publique d'uOttawa",
-    dataBody:
-      "Les sections, les heures, les professeurs et l'état ouvert ou complet de chaque section viennent de la recherche de cours publique. Le nombre de places, les listes d'attente et les salles n'y sont pas publiés. Ce n'est pas une source officielle : vérifiez dans uoZone avant de vous inscrire.",
+    dataUpdated: 'Les données de cours ont été mises à jour le {date}.',
   },
   nav: {
     courses: 'Cours',
@@ -49,6 +47,8 @@ export const fr: Messages = {
     alreadyAdded: 'Ajouté',
     add: 'Ajouter {code}',
     remove: 'Retirer {code}',
+    pastGrades: 'Notes antérieures',
+    pastGradesSource: 'pour {code} sur uo.grades.zone, ouvre un nouvel onglet',
     limitReached: "Vous pouvez planifier jusqu'à {max} cours à la fois.",
     credits: { one: '{count} unité', other: '{count} unités' },
     courseCount: { one: '{count} cours', other: '{count} cours' },
@@ -123,6 +123,7 @@ export const fr: Messages = {
   instructors: {
     rating: '{rating} sur 5',
     reviews: { one: '{count} avis', other: '{count} avis' },
+    ratingSource: 'sur RateMyProfessors, ouvre un nouvel onglet',
     syntheticNote: 'Les évaluations sont des valeurs de démonstration.',
   },
   preferences: {

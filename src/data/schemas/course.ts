@@ -108,6 +108,7 @@ export const courseSchema = z
     faculty: text(LIMITS.shortText).exactOptional(),
     department: text(LIMITS.shortText).exactOptional(),
     description: text(LIMITS.description).exactOptional(),
+    gradesUrl: httpsUrlSchema.exactOptional(),
     sectionGroups: z.array(sectionGroupSchema).min(1).max(LIMITS.groupsPerCourse),
   })
   .superRefine((course, ctx) => {

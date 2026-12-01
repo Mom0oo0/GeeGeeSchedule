@@ -11,6 +11,11 @@
  * Nothing is written unless every search succeeded and the result passes the same validation the
  * app applies, so a partial or malformed run can never replace a good snapshot.
  *
+ * Two extras are added when their sources answer: each professor's rating and number of reviews on
+ * RateMyProfessors (the school's list, a handful of requests), and a link to each course's page of
+ * past grades on uo.grades.zone (one request for the list of pages). Without them the course data
+ * is written all the same.
+ *
  *   npm run data:collect
  *   npm run data:collect -- --subjects CSI,SEG --delay 1500 --out public/data/uottawa
  *   npm run data:collect -- --fresh     ignore results kept from a run in the last few hours
@@ -21,6 +26,14 @@ import { fileURLToPath } from 'node:url';
 import { parseManifest, parseTermDataset } from '../src/data/schemas/index.ts';
 import type { ManifestJson } from '../src/data/schemas/index.ts';
 import { assembleTerm, termIdentity } from '../src/data/uottawa/assemble.ts';
+import { applyGradeLinks, GRADES_COURSE_LIST, parseGradeCourseList } from '../src/data/uottawa/grades.ts';
+import {
+  applyRatings,
+  parseRatingsPage,
+  RATINGS_ENDPOINT,
+  ratingsRequestBody,
+  type RatedProfile,
+} from '../src/data/uottawa/ratings.ts';
 import {
   countSections,
   parseSearchForm,
@@ -269,6 +282,62 @@ async function collectSubject(session: Session, termCode: string, subject: strin
   return courses;
 }
 
+/**
+ * Professor ratings and grade pages are extras: when either source cannot be read, the course data
+ * is still written, without them, and the run says so.
+ */
+async function collectRatings(): Promise<RatedProfile[] | null> {
+  try {
+    const profiles: RatedProfile[] = [];
+    let cursor: string | null = null;
+    let listed = 0;
+    for (let page = 0; page < 50; page++) {
+      if (page > 0) await sleep(delayMs);
+      requests++;
+      const response = await fetch(RATINGS_ENDPOINT, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'user-agent': USER_AGENT },
+        body: ratingsRequestBody(cursor),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const parsed = parseRatingsPage(await response.json());
+      if (!parsed.ok) throw new Error(parsed.error);
+      profiles.push(...parsed.profiles);
+      listed += parsed.listed;
+      if (parsed.next === null) {
+        if (listed < parsed.total)
+          throw new Error(`only ${listed} of ${parsed.total} professors were listed`);
+        console.log(`Professor ratings: ${listed} professors listed, ${profiles.length} with reviews.`);
+        return profiles;
+      }
+      cursor = parsed.next;
+    }
+    throw new Error('the list did not end');
+  } catch (error) {
+    console.warn(`Professor ratings were not read (${describe(error)}); continuing without them.`);
+    return null;
+  }
+}
+
+async function collectGradePages(): Promise<Set<string> | null> {
+  try {
+    requests++;
+    const response = await fetch(GRADES_COURSE_LIST, { headers: { 'user-agent': USER_AGENT } });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const codes = parseGradeCourseList(await response.json());
+    if (!codes) throw new Error('the course list is not in the expected format');
+    console.log(`Grade pages: ${codes.size} courses listed.`);
+    return codes;
+  } catch (error) {
+    console.warn(`Grade pages were not read (${describe(error)}); continuing without the links.`);
+    return null;
+  }
+}
+
+function describe(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 async function main(): Promise<void> {
   const startedAt = Date.now();
   const collectedAt = new Date(startedAt).toISOString();
@@ -285,6 +354,9 @@ async function main(): Promise<void> {
     .filter((t): t is { code: string; identity: { id: string; name: string } } => t.identity !== null);
   if (terms.length === 0) throw new Error('The search page offers no term');
 
+  const profiles = await collectRatings();
+  const gradePages = await collectGradePages();
+
   const manifestTerms: ManifestJson['terms'] = [];
   const files: { path: string; json: unknown }[] = [];
   for (const term of terms) {
@@ -298,7 +370,22 @@ async function main(): Promise<void> {
         );
       }
     }
-    const { dataset, skipped } = assembleTerm(term.identity, raw, subjectNames, collectedAt);
+    const assembled = assembleTerm(term.identity, raw, subjectNames, collectedAt);
+    const { skipped } = assembled;
+    let dataset = assembled.dataset;
+    if (profiles) {
+      const rated = applyRatings(dataset, profiles, collectedAt);
+      dataset = rated.dataset;
+      const { matched, matchedByMiddleNames, ambiguous, notFound } = rated.report;
+      console.log(
+        `  ratings: ${matched} instructors matched (${matchedByMiddleNames} by ignoring middle names), ${ambiguous} ambiguous, ${notFound} not found`,
+      );
+    }
+    if (gradePages) {
+      const linked = applyGradeLinks(dataset, gradePages);
+      dataset = linked.dataset;
+      console.log(`  grade pages: ${linked.linked} of ${dataset.courses.length} courses linked`);
+    }
     const checked = parseTermDataset(dataset);
     if (!checked.ok) throw new Error(`${term.identity.name} failed validation: ${checked.error}`);
     for (const note of skipped.slice(0, 20)) console.log(`  left out: ${note}`);
@@ -320,7 +407,7 @@ async function main(): Promise<void> {
     provenance: {
       source: 'University of Ottawa public class search',
       notes:
-        'Sections, times, instructors and open or closed status as published on the public class search when this snapshot was taken. Seat counts, waitlists and rooms are not published there. Not official: confirm in uoZone before enrolling.',
+        'Sections, times, instructors and open or closed status as published on the public class search when this snapshot was taken. Seat counts, waitlists and rooms are not published there. Professor ratings, where shown, are from RateMyProfessors. Not official: confirm in uoZone before enrolling.',
     },
     terms: manifestTerms,
   };

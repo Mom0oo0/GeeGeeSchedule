@@ -14,18 +14,19 @@ function DataNotice() {
   const manifest = useCatalogStore((s) => s.manifest);
   if (manifest.status !== 'ready') return null;
   if (!manifest.data.synthetic) {
-    // Real data is a snapshot: its date is always on screen, with the source one click away.
+    // Real data is a snapshot: its date is always on screen, and the exact time is one click away.
     return (
       <Popover>
         <PopoverTrigger className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs whitespace-nowrap text-ink-3 hover:bg-surface-2 hover:text-ink">
           <CalendarClock aria-hidden className="size-3.5" />
-          {t('topBar.dataBadge', { date: formatDate(manifest.data.generatedAt) })}
+          {/* On a phone the bar has room for the icon only; the date is in the popover. */}
+          <span className="sr-only sm:not-sr-only">
+            {t('topBar.dataBadge', { date: formatDate(manifest.data.generatedAt) })}
+          </span>
         </PopoverTrigger>
         <PopoverContent align="end">
-          <h2 className="text-sm font-semibold text-ink">{t('topBar.dataTitle')}</h2>
-          <p className="mt-1 text-sm text-ink-2">{t('topBar.dataBody')}</p>
-          <p className="mt-2 text-xs text-ink-3">
-            {t('topBar.snapshot', { date: formatDateTime(manifest.data.generatedAt) })}
+          <p className="text-sm text-ink-2">
+            {t('topBar.dataUpdated', { date: formatDateTime(manifest.data.generatedAt) })}
           </p>
         </PopoverContent>
       </Popover>

@@ -305,6 +305,12 @@ describe('termDatasetSchema rejects', () => {
     expectRejected(d, /https/);
   });
 
+  it('a non-https grades link', () => {
+    const d = validDataset();
+    firstCourse(d).gradesUrl = 'javascript:alert(1)';
+    expectRejected(d, /https/);
+  });
+
   it('the wrong schemaVersion', () => {
     const d = validDataset();
     d.schemaVersion = 2;

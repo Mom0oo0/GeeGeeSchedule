@@ -114,6 +114,8 @@ export interface Course {
   readonly faculty?: string;
   readonly department?: string;
   readonly description?: string;
+  /** A page with the course's past grade distributions, when one exists (display only). */
+  readonly gradesUrl?: string;
   readonly sectionGroups: readonly SectionGroup[];
 }
 

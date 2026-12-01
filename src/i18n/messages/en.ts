@@ -22,9 +22,8 @@ export const en = {
       'Courses, sections, instructors, ratings and seat counts are generated for demonstration. They are not official uOttawa information and do not reflect real availability.',
     snapshot: 'Snapshot from {date}',
     dataBadge: 'Updated {date}',
-    dataTitle: "From uOttawa's public class search",
-    dataBody:
-      'Sections, times, instructors and whether a section is open or full come from the public class search. Seat counts, waitlists and rooms are not published there. This is not an official source: confirm in uoZone before you enrol.',
+    // No full stop: the time already ends with one ("5:08 a.m.").
+    dataUpdated: 'Course data was last updated on {date}',
   },
   nav: {
     courses: 'Courses',
@@ -48,6 +47,8 @@ export const en = {
     alreadyAdded: 'Added',
     add: 'Add {code}',
     remove: 'Remove {code}',
+    pastGrades: 'Past grades',
+    pastGradesSource: 'for {code} on uo.grades.zone, opens in a new tab',
     limitReached: 'You can plan up to {max} courses at once.',
     credits: { one: '{count} credit', other: '{count} credits' },
     courseCount: { one: '{count} course', other: '{count} courses' },
@@ -121,6 +122,7 @@ export const en = {
   instructors: {
     rating: '{rating} of 5',
     reviews: { one: '{count} review', other: '{count} reviews' },
+    ratingSource: 'on RateMyProfessors, opens in a new tab',
     syntheticNote: 'Ratings are synthetic demo values.',
   },
   preferences: {
