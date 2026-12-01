@@ -1,0 +1,100 @@
+name: Publish
+
+# Builds the site with a snapshot of the course data and uploads it to Cloudflare Pages.
+#
+# - Every day, early in the morning in Ottawa when the university's class search is quiet, the
+#   data is collected again. The collector makes one request at a time with a pause between
+#   requests, and writes nothing unless the whole run succeeds and the result validates. If the
+#   collection fails, nothing is uploaded and the site keeps the previous day's data.
+# - After a change to main has passed CI, the site is rebuilt with the most recent snapshot,
+#   without asking the university's server again.
+#
+# The upload needs two repository secrets: CLOUDFLARE_API_TOKEN (permission "Cloudflare Pages:
+# Edit") and CLOUDFLARE_ACCOUNT_ID. Without them the site is built but not uploaded.
+
+on:
+  schedule:
+    - cron: '30 9 * * *'
+  workflow_dispatch:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  PAGES_PROJECT: geegee-schedule
+  SNAPSHOT: uottawa-course-data
+
+jobs:
+  publish:
+    name: Collect, build and upload
+    # Only this repository publishes, and a code change only once its checks have passed on main.
+    if: >-
+      github.repository == 'Mom0oo0/GeeGeeSchedule' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Reuse the most recent snapshot
+        id: reuse
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs=$(gh run list --workflow publish.yml --status success --limit 10 --json databaseId --jq '.[].databaseId')
+          for run in $runs; do
+            if gh run download "$run" --name "$SNAPSHOT" --dir public/data/uottawa; then
+              echo "found=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "No earlier snapshot is available, so a new one is collected."
+
+      - name: Collect course data
+        if: steps.reuse.outputs.found != 'true'
+        run: npm run data:collect
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.SNAPSHOT }}
+          path: public/data/uottawa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Build the site
+        run: npm run build
+        env:
+          VITE_DATA_PATH: data/uottawa/
+
+      - name: Upload to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::The site was built but not uploaded: the Cloudflare secrets are not set."
+            exit 0
+          fi
+          # The published site loads the collected data only; the demo dataset stays behind.
+          rm -rf dist/data/v1
+          npx --yes wrangler@4 pages project create "$PAGES_PROJECT" --production-branch=main ||
+            echo "The project already exists."
+          npx --yes wrangler@4 pages deploy dist --project-name="$PAGES_PROJECT" --branch=main
