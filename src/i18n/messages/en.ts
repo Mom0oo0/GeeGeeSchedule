@@ -4,9 +4,8 @@
  */
 export const en = {
   app: {
-    name: 'GeeGee Schedule',
-    tagline: 'uOttawa schedule builder',
     skipToTimetable: 'Skip to timetable',
+    unofficial: 'Not affiliated with uOttawa. Confirm in uoZone before you enrol.',
   },
   topBar: {
     term: 'Term',
@@ -42,10 +41,8 @@ export const en = {
     heading: 'Courses',
     searchLabel: 'Search courses',
     searchPlaceholder: 'Search by code or title, e.g. CSI 2110',
-    searchShortcut: 'Press / to search',
     noMatches: 'No courses match "{query}".',
     alreadyAdded: 'Added',
-    add: 'Add {code}',
     remove: 'Remove {code}',
     pastGrades: 'Past grades',
     pastGradesSource: 'for {code} on uo.grades.zone, opens in a new tab',
@@ -75,8 +72,6 @@ export const en = {
       preferred: 'Prefer',
       removed: 'Remove',
     },
-    preferredTag: 'Preferred',
-    removedTag: 'Removed',
     noInstructor: 'Instructor not yet assigned',
     online: 'Online',
     hybrid: 'Hybrid',
@@ -123,10 +118,8 @@ export const en = {
     rating: '{rating} of 5',
     reviews: { one: '{count} review', other: '{count} reviews' },
     ratingSource: 'on RateMyProfessors, opens in a new tab',
-    syntheticNote: 'Ratings are synthetic demo values.',
   },
   preferences: {
-    heading: 'Preferences',
     goalsLabel: 'Optimize for',
     goalsHint: 'Optional. Decides what comes first in the top {count}.',
     goalsBoth: 'With both on, fewer days comes first.',

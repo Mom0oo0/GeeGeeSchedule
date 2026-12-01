@@ -95,6 +95,7 @@ export function CoursesPanel() {
           ) : null}
         </div>
       )}
+      <p className="px-1 text-2xs text-ink-3">{t('app.unofficial')}</p>
     </div>
   );
 }

@@ -6,9 +6,8 @@ import type { Messages } from '../index';
  */
 export const fr: Messages = {
   app: {
-    name: 'GeeGee Schedule',
-    tagline: "Outil d'horaire pour uOttawa",
     skipToTimetable: "Aller à l'horaire",
+    unofficial: "Non affilié à l'Université d'Ottawa. Vérifiez dans uoZone avant de vous inscrire.",
   },
   topBar: {
     term: 'Trimestre',
@@ -42,10 +41,8 @@ export const fr: Messages = {
     heading: 'Cours',
     searchLabel: 'Chercher des cours',
     searchPlaceholder: 'Code ou titre, p. ex. CSI 2110',
-    searchShortcut: 'Appuyez sur / pour chercher',
     noMatches: 'Aucun cours ne correspond à « {query} ».',
     alreadyAdded: 'Ajouté',
-    add: 'Ajouter {code}',
     remove: 'Retirer {code}',
     pastGrades: 'Notes antérieures',
     pastGradesSource: 'pour {code} sur uo.grades.zone, ouvre un nouvel onglet',
@@ -76,8 +73,6 @@ export const fr: Messages = {
       preferred: 'Préférer',
       removed: 'Retirer',
     },
-    preferredTag: 'Préférée',
-    removedTag: 'Retirée',
     noInstructor: 'Professeur pas encore assigné',
     online: 'En ligne',
     hybrid: 'Hybride',
@@ -124,10 +119,8 @@ export const fr: Messages = {
     rating: '{rating} sur 5',
     reviews: { one: '{count} avis', other: '{count} avis' },
     ratingSource: 'sur RateMyProfessors, ouvre un nouvel onglet',
-    syntheticNote: 'Les évaluations sont des valeurs de démonstration.',
   },
   preferences: {
-    heading: 'Préférences',
     goalsLabel: 'Optimiser pour',
     goalsHint: 'Facultatif. Détermine ce qui passe en premier dans les {count} meilleurs.',
     goalsBoth: 'Avec les deux, le nombre de jours passe en premier.',
