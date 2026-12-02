@@ -6,6 +6,9 @@ export const en = {
   app: {
     skipToTimetable: 'Skip to timetable',
     unofficial: 'Not affiliated with uOttawa. Confirm in uoZone before you enrol.',
+    developedBy: 'Developed by',
+    developerProfile: 'on LinkedIn, opens in a new tab',
+    sourceCode: 'Source code on GitHub, opens in a new tab',
   },
   topBar: {
     term: 'Term',

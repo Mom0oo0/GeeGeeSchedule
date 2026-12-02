@@ -8,6 +8,9 @@ export const fr: Messages = {
   app: {
     skipToTimetable: "Aller à l'horaire",
     unofficial: "Non affilié à l'Université d'Ottawa. Vérifiez dans uoZone avant de vous inscrire.",
+    developedBy: 'Développé par',
+    developerProfile: 'sur LinkedIn, ouvre un nouvel onglet',
+    sourceCode: 'Code source sur GitHub, ouvre un nouvel onglet',
   },
   topBar: {
     term: 'Trimestre',
