@@ -216,7 +216,12 @@
     line-height: var(--text-base--line-height);
     font-feature-settings: 'kern';
   }
+  /* The focus outline shows while the keyboard is used to move around (see lib/keyboardFocus), not
+     on a click or a tap. */
   :focus-visible {
+    outline: none;
+  }
+  :root[data-keyboard] :focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }

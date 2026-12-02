@@ -59,10 +59,7 @@ export function PreferencesPanel() {
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggleGoal(goal)}
-                className={cn(
-                  'flex items-center gap-2.5 rounded-md border px-2.5 py-2 text-left transition-colors',
-                  on ? 'border-accent bg-accent-soft' : 'border-line-strong bg-surface hover:bg-surface-2',
-                )}
+                className="flex items-center gap-2.5 rounded-md border border-line-strong bg-surface px-2.5 py-2 text-left transition-colors hover:bg-surface-2"
               >
                 <span
                   aria-hidden
@@ -74,9 +71,7 @@ export function PreferencesPanel() {
                   {on ? <Check className="size-3" strokeWidth={3} /> : null}
                 </span>
                 <span className="min-w-0">
-                  <span className={cn('block text-sm font-medium', on ? 'text-accent-text' : 'text-ink')}>
-                    {t(`preferences.goals.${goal}`)}
-                  </span>
+                  <span className="block text-sm font-medium text-ink">{t(`preferences.goals.${goal}`)}</span>
                   <span className="block text-xs text-ink-3">{t(`preferences.goalHints.${goal}`)}</span>
                 </span>
               </button>

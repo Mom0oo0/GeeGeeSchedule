@@ -2,7 +2,7 @@ import { forwardRef, type InputHTMLAttributes, type ReactNode, type SelectHTMLAt
 import { cn } from '@/lib/cn';
 
 const control =
-  'h-8 rounded-md border border-line-strong bg-surface px-2 text-base text-ink transition-colors hover:border-ink-3 focus-visible:border-focus disabled:opacity-50';
+  'h-8 rounded-md border border-line-strong bg-surface px-2 text-base text-ink transition-colors hover:border-ink-3 focus-visible:border-ink-3 disabled:opacity-50';
 
 /** Native select: accessible, light, and gives phones their own picker. */
 export const NativeSelect = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(

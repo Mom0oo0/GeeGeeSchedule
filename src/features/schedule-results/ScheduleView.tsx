@@ -2,11 +2,12 @@ import { ChevronLeft, ChevronRight, Hourglass, RotateCw } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import type { RankMeasures } from '@/engine';
 import { Button } from '@/components/ui/button';
+import { Segmented } from '@/components/ui/segmented';
 import { formatCourseCode } from '@/data/catalog/search';
 import { UnscheduledList, WeekTimetable } from '@/features/timetable/WeekTimetable';
 import { useI18n } from '@/i18n';
 import type { ScheduleSettings } from '@/lib/settings/settings';
-import { useResultsStore } from '@/stores/resultsStore';
+import { useResultsStore, type ScheduleList } from '@/stores/resultsStore';
 import { useCurrentSchedule, useLatestResult, useLoadedTerm, useSelectedCourses } from '@/stores/selectors';
 import { useWorkspaceStore } from '@/stores/workspaceStore';
 import { ExportCalendarButton } from './ExportCalendarButton';
@@ -81,7 +82,14 @@ function ScheduleNotes({
 }
 
 /** Header, notes and timetable for the schedule being viewed, plus every non-result state. */
-export function ScheduleView({ showStatus = true }: { showStatus?: boolean }) {
+export function ScheduleView({
+  showStatus = true,
+  showListSwitch = false,
+}: {
+  showStatus?: boolean;
+  /** Offer the choice between stepping through the top picks and through every schedule. */
+  showListSwitch?: boolean;
+}) {
   const { t, tn, formatNumber } = useI18n();
   const term = useLoadedTerm();
   const selected = useSelectedCourses();
@@ -106,6 +114,13 @@ export function ScheduleView({ showStatus = true }: { showStatus?: boolean }) {
     () => go(-1),
     () => go(1),
   );
+  /** Moves to the other list, staying on the schedule in view when that list has it. */
+  const switchList = (next: ScheduleList) => {
+    const schedules = next === 'ranked' ? (result?.ranked ?? []) : (result?.schedules ?? []);
+    const target = schedules.find((s) => s.key === schedule?.key) ?? schedules[0];
+    if (target) select(target.key, next);
+  };
+  const rankedCount = result?.ranked.length ?? 0;
 
   const hasCourses = selected.some((s) => term?.coursesByCode.has(s.code));
 
@@ -184,6 +199,19 @@ export function ScheduleView({ showStatus = true }: { showStatus?: boolean }) {
             <ChevronRight aria-hidden />
           </Button>
         </div>
+        {showListSwitch && schedule && rankedCount > 0 ? (
+          <Segmented<ScheduleList>
+            size="sm"
+            className="w-auto"
+            label={t('results.listSwitch')}
+            value={list}
+            onChange={switchList}
+            options={[
+              { value: 'ranked', label: t('results.topTab', { count: rankedCount }) },
+              { value: 'all', label: t('results.allTab') },
+            ]}
+          />
+        ) : null}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {showStatus ? <SolverStatus /> : null}
           {resolved && term ? (

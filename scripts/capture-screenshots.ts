@@ -38,7 +38,10 @@ async function nav(page: Page, name: string): Promise<void> {
   const tab = page.getByRole('tab', { name });
   if (await tab.count()) await tab.click();
   else
-    await page.getByRole('navigation', { name: 'Workspace sections' }).getByRole('button', { name }).click();
+    await page
+      .getByRole('navigation', { name: 'Workspace sections' })
+      .getByRole('button', { name, exact: true })
+      .click();
 }
 
 const browser = await chromium.launch();
@@ -64,7 +67,7 @@ await phone.addInitScript(() => {
 await loadSelection(phone);
 await phone
   .getByRole('navigation', { name: 'Workspace sections' })
-  .getByRole('button', { name: 'Schedule' })
+  .getByRole('button', { name: 'Schedule', exact: true })
   .click();
 await phone.waitForTimeout(400); // let the tab bar finish changing colour
 await phone.screenshot({ path: 'docs/screenshots/mobile-schedule.png' });

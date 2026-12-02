@@ -89,12 +89,12 @@ function DesktopWorkspace() {
   );
 }
 
-type MobileTab = 'courses' | 'preferences' | 'schedule' | 'options';
+type MobileTab = 'courses' | 'preferences' | 'schedule' | 'list';
 const MOBILE_TABS: readonly { id: MobileTab; label: MessageKey; icon: LucideIcon }[] = [
   { id: 'courses', label: 'nav.courses', icon: ListChecks },
   { id: 'preferences', label: 'nav.preferences', icon: SlidersHorizontal },
   { id: 'schedule', label: 'nav.schedule', icon: CalendarDays },
-  { id: 'options', label: 'nav.options', icon: Layers },
+  { id: 'list', label: 'nav.list', icon: Layers },
 ];
 
 /** Phones and small tablets get a dedicated layout: one focused screen at a time, nav at the thumb. */
@@ -107,8 +107,9 @@ function MobileWorkspace() {
   const panels: Record<MobileTab, ReactNode> = {
     courses: <CoursesPanel />,
     preferences: <PreferencesPanel />,
-    schedule: <ScheduleView />,
-    options: (
+    // The timetable has no list beside it on a phone, so it carries the switch between the lists.
+    schedule: <ScheduleView showListSwitch />,
+    list: (
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2 px-2">
           <h2 className="text-md font-semibold text-ink">{t('results.heading')}</h2>
@@ -143,7 +144,7 @@ function MobileWorkspace() {
           >
             <Icon aria-hidden className="size-5" />
             {t(label)}
-            {id === 'options' && count > 0 ? <span className="sr-only">({count})</span> : null}
+            {id === 'list' && count > 0 ? <span className="sr-only">({count})</span> : null}
           </button>
         ))}
       </nav>

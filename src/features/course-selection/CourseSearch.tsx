@@ -104,7 +104,7 @@ export function CourseSearch({
             setQuery('');
           }
         }}
-        className="h-9 w-full rounded-md border border-line-strong bg-surface pr-12 pl-8 text-base text-ink placeholder:text-ink-3 hover:border-ink-3 focus-visible:border-focus [&::-webkit-search-cancel-button]:hidden"
+        className="h-9 w-full rounded-md border border-line-strong bg-surface pr-12 pl-8 text-base text-ink placeholder:text-ink-3 hover:border-ink-3 focus-visible:border-ink-3 [&::-webkit-search-cancel-button]:hidden"
       />
       <kbd className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 rounded border border-line px-1.5 text-2xs text-ink-3 sm:block">
         /

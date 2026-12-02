@@ -28,7 +28,7 @@ export const en = {
     courses: 'Courses',
     preferences: 'Preferences',
     schedule: 'Schedule',
-    options: 'Options',
+    list: 'Schedule list',
     mobileNav: 'Workspace sections',
   },
   data: {

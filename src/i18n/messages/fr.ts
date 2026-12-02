@@ -28,7 +28,7 @@ export const fr: Messages = {
     courses: 'Cours',
     preferences: 'Préférences',
     schedule: 'Horaire',
-    options: 'Options',
+    list: "Liste d'horaires",
     mobileNav: "Sections de l'espace de travail",
   },
   data: {

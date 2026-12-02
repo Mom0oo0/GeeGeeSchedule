@@ -116,7 +116,7 @@ The solver is checked against an **independent exhaustive reference solver** (`t
 | Unit and component (Vitest, Testing Library) | Measures and ranking order, conflict edge cases, the admissibility table, settings, persistence validation, the collector's parsing, name matching and calendar export, both language catalogs.                                         |
 | End-to-end (Playwright and axe)              | Real user flows on desktop and phone, both themes, both languages, keyboard-only use, data-load failures, corrupted storage, the production CSP, HTML injection. Fails on serious WCAG 2.2 AA violations.                               |
 
-Current totals: **461 unit, property and differential tests**, and **17 end-to-end tests** (Chromium desktop and mobile).
+Current totals: **464 unit, property and differential tests**, and **18 end-to-end tests** (Chromium desktop and mobile).
 
 ## Benchmarks
 
