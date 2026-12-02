@@ -2,6 +2,8 @@
 
 A schedule builder for University of Ottawa students. Pick your courses, say what you need, and find the best schedule for you. It lists **every schedule that fits** and ranks the top picks, so the choice stays yours. Everything runs in your browser, in English or French.
 
+**Try it: [geegeeschedule.ca](https://geegeeschedule.ca)**
+
 Not affiliated with the University of Ottawa. Confirm in uoZone before you enrol.
 
 <p align="center">
@@ -40,7 +42,7 @@ Building a timetable by hand means juggling linked lectures, labs and tutorials,
 - **Past grades.** Each course you add links to its page of past grade distributions.
 - **Export to calendar.** The schedule on screen is saved as an `.ics` file for Google Calendar, Apple Calendar or Outlook, with each class repeating weekly until it ends.
 - **English and French**, switched from the top bar. Light theme and a true-black dark theme. A three-pane desktop workspace and a dedicated phone layout. WCAG 2.2 AA checks and reduced-motion support.
-- **Privacy.** No account and no backend. Your selections stay in your browser's local storage, validated on every load.
+- **Privacy.** No account and no backend. Your selections stay in your browser's local storage, validated on every load. The hosted site counts visits with Cloudflare Web Analytics, which uses no cookies.
 
 ## Course data
 
@@ -147,7 +149,7 @@ CI (GitHub Actions) runs typecheck, lint, format check, all Vitest suites, the b
 
 The app is a static site. The `Publish` workflow collects the course data every day, builds the site with it and uploads `dist/` to Cloudflare Pages; a code change is published with the latest snapshot once CI has passed. If a day's collection fails, nothing is uploaded and the site keeps the previous data. The upload needs two repository secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 
-`public/_headers` sets a strict Content-Security-Policy (no `unsafe-inline`), HSTS, nosniff and caching rules.
+`public/_headers` sets a strict Content-Security-Policy (no `unsafe-inline`; the only outside source is Cloudflare Web Analytics), HSTS, nosniff and caching rules.
 
 ## Known limitations
 
