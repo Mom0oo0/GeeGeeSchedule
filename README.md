@@ -149,7 +149,7 @@ CI (GitHub Actions) runs typecheck, lint, format check, all Vitest suites, the b
 
 The app is a static site. The `Publish` workflow collects the course data every day, builds the site with it and uploads `dist/` to Cloudflare Pages; a code change is published with the latest snapshot once CI has passed. If a day's collection fails, nothing is uploaded and the site keeps the previous data. The upload needs two repository secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 
-`public/_headers` sets a strict Content-Security-Policy (no `unsafe-inline`; the only outside source is Cloudflare Web Analytics), HSTS, nosniff and caching rules.
+`public/_headers` sets a strict Content-Security-Policy (no `unsafe-inline`; the only outside source is Cloudflare Web Analytics), HSTS and nosniff.
 
 ## Known limitations
 

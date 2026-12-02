@@ -9,9 +9,10 @@
   Cross-Origin-Opener-Policy: same-origin
   Strict-Transport-Security: max-age=31536000; includeSubDomains
 
-# Hashed build assets never change, so cache them for a year.
-/assets/*
-  Cache-Control: public, max-age=31536000, immutable
+# Build assets keep Cloudflare Pages' own caching (revalidate with an ETag). A long cache lifetime set
+# here by path would also apply to the page that is served when a file is missing, for instance
+# during the moments a new version is going live, and a cache in front of the site would then keep
+# that page in place of the script.
 
 # Datasets are versioned by path but republished in place; revalidate with the CDN each time.
 /data/*
