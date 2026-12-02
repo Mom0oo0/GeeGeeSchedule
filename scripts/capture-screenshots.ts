@@ -1,5 +1,5 @@
 /**
- * Captures the README screenshots from a running app (default http://localhost:5173).
+ * Captures the README screenshots and the link-preview picture from a running app (default http://localhost:5173).
  *   npx tsx scripts/capture-screenshots.ts [baseUrl]
  */
 import { chromium, devices, type Page } from '@playwright/test';
@@ -59,6 +59,16 @@ for (const theme of ['light', 'dark'] as const) {
   await page.screenshot({ path: `docs/screenshots/desktop-${theme}.png` });
   await page.close();
 }
+// The picture shown when a link to the site is shared: 1200 x 630, the size link previews expect.
+const preview = await browser.newPage({ viewport: { width: 1200, height: 630 }, colorScheme: 'light' });
+await preview.addInitScript(() => {
+  localStorage.setItem('geegee:theme', 'light');
+  localStorage.setItem('geegee:locale', 'en');
+});
+await loadSelection(preview);
+await preview.screenshot({ path: 'public/preview.png' });
+await preview.close();
+
 const phone = await browser.newPage({ ...devices['Pixel 7'], colorScheme: 'light' });
 await phone.addInitScript(() => {
   localStorage.setItem('geegee:theme', 'light');
